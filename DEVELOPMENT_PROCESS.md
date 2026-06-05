@@ -147,18 +147,52 @@
 
 ### 4.1 分支策略
 
+采用三层主干 + 短生命周期 feature 分支：
+
 ```
-main                  保护分支，只能通过 PR 合入
-├── feat/xxx          新功能分支
-├── fix/xxx           修复分支
-├── chore/xxx         杂项分支
-└── refactor/xxx      重构分支
+main      生产稳定版本，对应 prod 环境
+ ▲
+ │  PR（test → main，发版时）
+ │
+test      待发布验证版本，对应 staging 环境
+ ▲
+ │  PR（dev → test，迭代收尾时）
+ │
+dev       日常集成分支，对应 dev 环境
+ ▲
+ │  PR（feat/fix/chore/refactor → dev，每个 issue 一次）
+ │
+feat/<issue-id>-<描述>     新功能分支
+fix/<issue-id>-<描述>      修复分支
+chore/<issue-id>-<描述>    杂项分支
+refactor/<issue-id>-<描述> 重构分支
 ```
+
+**分支与环境的对应**：
+
+| 分支 | 环境 | 触发 | 用途 |
+|---|---|---|---|
+| `dev` | dev | 合入即部署 | 自己日常验证 |
+| `test` | staging | 合入即部署 | 上线前验证（含数据迁移、灰度配置） |
+| `main` | prod | 合入即部署 | 用户实际访问 |
+
+**提升路径（永远单向，不要反向）**：
+
+```
+feat/xxx ──PR──▶ dev ──PR──▶ test ──PR──▶ main
+```
+
+- 紧急 hotfix：从 `main` 拉 `fix/xxx`，修完直接 PR 回 `main`，**合并后立刻 merge 回 `test` 和 `dev`**，否则三条线分叉
+- `dev` → `test` 的 PR：迭代尾声整体提升，PR 描述列出本批包含的 issues
+- `test` → `main` 的 PR：发布前提升，对应一个版本 tag（见 §6.3）
 
 **约定**：
 - 分支名：`<类型>/<issue-id>-<简短描述>`，例：`feat/12-squad-list-page`
-- 一个分支只解决一个 issue
+- feature 分支从 `dev` 拉，合回 `dev`
+- 一个 feature 分支只解决一个 issue
+- feature 分支生命周期 ≤ 3 天，超了就拆
 - 每天结束前推到远程（避免本地丢失）
+- `main` / `test` / `dev` 三条主干都不允许直接 push，只能 PR 合入
 
 ### 4.2 提交规范
 
@@ -190,7 +224,7 @@ Closes #15
 一个人不能让别人 review，但**自己 review 的环节绝不能省**。
 
 **约束**：
-- 永远不直接 push 到 `main`
+- 永远不直接 push 到 `main` / `test` / `dev`
 - 即使是单人项目，也走 `feat/xxx` → PR → 合并的流程
 - PR 创建后**先放半小时再合并**（避免冲动合并写错的代码；这半小时去喝咖啡或做别的）
 - 合并前自己照 [Self-Review Checklist](#自我-review-checklist) 走一遍
@@ -227,14 +261,37 @@ Closes #15
 
 ### 4.5 PR 流程
 
-1. 在 GitHub 上把 `feat/xxx` 提 PR 到 `main`
+#### 4.5.1 feature 分支 → `dev`（最常见，每个 issue 一次）
+
+1. 在 GitHub 上把 `feat/xxx` 提 PR 到 `dev`
 2. PR 描述用模板（见 `.github/PULL_REQUEST_TEMPLATE.md`）
 3. CI 必须全绿（lint、type、test）
 4. 自我 Review Checklist 走一遍
 5. **半小时冷静期** ☕
-6. Merge（squash 合并，保持 main 历史干净）
+6. Merge（squash 合并，保持 dev 历史干净）
 7. 删除 feat 分支
 8. 关联的 Issue 自动通过 `Closes #N` 关闭
+
+#### 4.5.2 `dev` → `test`（迭代收尾时）
+
+1. PR 标题：`release(staging): <版本号或日期>`
+2. PR 描述列出本批包含的 issues（GitHub 会自动收集 squash merge 的标题，整理一下即可）
+3. CI 全绿 + staging 环境冒烟通过
+4. **merge 合并**（不 squash，保留每个 feature 的 commit 便于追溯）
+
+#### 4.5.3 `test` → `main`（发布时）
+
+1. PR 标题：`release(prod): vX.Y.Z`
+2. PR 描述：本次发布的功能列表 + 风险点 + 回滚预案
+3. 走 §6.2 发布前 Checklist
+4. **merge 合并** + 在 `main` 打 tag `vX.Y.Z`
+
+#### 4.5.4 hotfix（线上紧急修复）
+
+1. 从 `main` 拉 `fix/xxx`
+2. 修完 PR 到 `main`，CI 全绿即合并（跳过冷静期）
+3. 合并后**立刻**：`main` → `test`、`main` → `dev` 各发一个 merge PR，把热修同步回去
+4. 否则三条主干分叉，下次 dev → test → main 提升时一定会冲突
 
 ---
 
@@ -258,38 +315,48 @@ Closes #15
 
 ### 6.1 环境分层
 
-| 环境 | 用途 | 数据 | 谁能访问 |
+| 环境 | 对应分支 | 数据 | 谁能访问 |
 |---|---|---|---|
-| `local` | 本地开发 | 本地 Postgres + 假数据 | 你 |
-| `staging` | 上线前验证 | 国内云 Postgres + 脱敏数据 | 你 |
-| `prod` | 用户使用 | 国内云 Postgres + 真实数据 | 灰度用户 |
+| `dev` | `dev` | dev Postgres + 假数据 | 你 |
+| `staging` | `test` | 国内云 staging Postgres + 脱敏数据 | 你 |
+| `prod` | `main` | 国内云 prod Postgres + 真实数据 | 灰度用户 |
+
+本地随时可以拉任意分支自己跑（连本地 Postgres + 假数据），不在上表。
 
 **绝对禁止**：
-- 把生产数据复制到本地或 staging（违反隐私承诺）
+- 把生产数据复制到 dev / staging / 本地（违反隐私承诺）
 - 用 prod 的 API key 跑本地（误删数据风险）
 - 直接 SSH 到 prod 改代码（改一次就回不来了）
 
 ### 6.2 发布前 Checklist
 
+适用于 `test` → `main` 的发布 PR：
+
 ```
-□ main 分支 CI 全绿
+□ test 分支 CI 全绿
+□ staging 环境冒烟测试通过
 □ 关联 issue 全部 closed
 □ Migration 已应用到 staging 并测试通过
 □ 新增配置项已在 staging / prod 配好
 □ 内容审核 / 加密 / 审计日志 等隐私相关功能跑过
 □ Sentry / 日志告警没有新的 error 噪音
 □ 数据库已备份（自动每日 + 发布前一次手动）
-□ 准备好回滚预案
+□ 准备好回滚预案（保留上一个 tag，能一键回退）
 ```
 
 ### 6.3 发布
 
 V1 阶段用最简单的方式：
+
+**部署触发**：CI 检测到 `dev` / `test` / `main` 分支有新 commit，自动部署到对应环境。
+
+**部署脚本**（`deploy.sh`，由 CI 调用，也可手动跑）：
 - 后端：`git pull && uv sync && alembic upgrade head && systemctl restart cohors-api`
 - 前端：`pnpm build` + 上传 dist 到对象存储 / 静态托管
-- 全部用一个 `deploy.sh` 包起来
 
-V1.x 之后再考虑 GitHub Actions 自动化。
+**版本 tag**：每次合并 `test` → `main`，在 `main` 打一个 `vX.Y.Z` tag，回滚时直接 `git checkout vX.Y.<前一个>` 重跑部署脚本。
+
+V1.x 之后再考虑更精细的 GitHub Actions 自动化（蓝绿、灰度切流等）。
 
 ### 6.4 发布后
 
@@ -383,10 +450,13 @@ Backlog → To Do（本周做）→ In Progress（正在做）→ Done
 对应 ROADMAP 里的 M0-M6，把 issue 挂到对应 Milestone。
 
 #### Branch Protection
-GitHub 仓库 Settings → Branches → 给 `main` 加保护：
+GitHub 仓库 Settings → Branches → 给 `main` / `test` / `dev` 三条主干各加一条保护规则：
 - ✅ Require pull request before merging
 - ✅ Require status checks to pass before merging
+- ✅ Block force pushes
 - ❌ Require approvals（单兵不勾，否则自己也合并不了）
+
+> 注：Rulesets 在私人账号 + 私有仓库下不强制生效，必须用老的 Branch protection rules。
 
 ---
 
@@ -438,9 +508,10 @@ GitHub 仓库 Settings → Branches → 给 `main` 加保护：
 
 简化清单：
 1. 在 GitHub 上把 `.github/` 目录的模板和 CI 配置接进去（已经在仓库里了）
-2. 给 `main` 加分支保护
-3. 建 Project 看板
-4. 把 ROADMAP 的 M0 任务全部建成 GitHub Issues，挂到 M0 milestone
-5. 开第一个分支 `feat/0-bootstrap`，创建后端 / 前端项目脚手架
-6. 提 PR，自我 review，合并
-7. 第一个 commit 写进历史，正式开工
+2. 在 `main` 之外创建 `dev` 和 `test` 两条主干分支并推到远程
+3. 给 `main` / `test` / `dev` 三条主干各加分支保护
+4. 建 Project 看板
+5. 把 ROADMAP 的 M0 任务全部建成 GitHub Issues，挂到 M0 milestone
+6. 从 `dev` 拉第一个分支 `feat/0-bootstrap`，创建后端 / 前端项目脚手架
+7. 提 PR 到 `dev`，自我 review，合并
+8. 第一个 commit 写进历史，正式开工

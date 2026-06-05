@@ -73,7 +73,8 @@ CohorsAI/
 用户全职单兵开发 + GitHub Issues/Projects 工具。**每次写代码前确认走的是流程**：
 
 - 任何 feature 先建 issue，issue 正文就是迷你 PRD（场景/诉求/验收/非目标）
-- 永远不直接 push 到 `main`，走 `feat/<id>-xxx` 分支 → PR → squash merge
+- 三层主干分支：`dev`（日常集成）→ `test`（staging 验证）→ `main`（prod 发布）。feature 分支从 `dev` 拉，PR 合回 `dev`；hotfix 从 `main` 拉直接修回 `main`，再同步回 `test` 和 `dev`
+- 永远不直接 push 到 `main` / `test` / `dev`，必须走 `feat/<id>-xxx` 分支 → PR → squash merge（feature → dev 用 squash；dev → test、test → main 用普通 merge 保留历史）
 - PR 创建后**留 30 分钟冷静期再合并**（避免冲动合并）
 - 改 3 个以上文件 / 涉及 DB / 涉及外部依赖时，先在 issue 里写 `## Technical Design` 评论
 - 重大架构决策写到 `docs/adr/NNNN-xxx.md`
