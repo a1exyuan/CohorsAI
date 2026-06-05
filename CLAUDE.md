@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. [DEVELOPMENT_PROCESS.md](./docs/process/DEVELOPMENT_PROCESS.md) —— 研发流程规范（branch/PR/测试/发布）
 4. [REQUIREMENT_LIFECYCLE.md](./docs/process/REQUIREMENT_LIFECYCLE.md) —— 需求生命周期规范（Inbox/Triage/验收/反模式）
 5. [API_CONTRACT.md](./docs/process/API_CONTRACT.md) —— API 接口契约（命名/响应结构/错误码/SSE/鉴权）
+6. [TESTING_GUIDE.md](./docs/process/TESTING_GUIDE.md) —— 测试规范（pytest/vitest/安全测试/LangGraph/eval）
 
 ## 关键决策（不要重新讨论）
 
