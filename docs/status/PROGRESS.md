@@ -7,9 +7,9 @@
 
 ## 整体阶段
 
-**当前处于：仓库就绪，准备进入 W0 任务拆解**
+**当前处于：流程文档建设中（W0 准备期）**
 
-未开始编码。仓库已上 GitHub，三主干分支已建好。
+未开始编码。仓库已上 GitHub，三主干分支已建好，工具链就绪，需求生命周期规范已定。正在按计划补全前后端 / 测试 / API / UI 等专项规范。
 
 ## 已完成
 
@@ -22,22 +22,56 @@
 - ✅ 备案策略 → V1 灰度内测，不公开拉新
 - ✅ PRD 定稿（[PRD.md](../product/PRD.md)，含 19 条决策表）
 - ✅ V1 路线图（[ROADMAP.md](../product/ROADMAP.md)，6 周计划，M0-M6 里程碑）
-- ✅ 研发流程规范（[DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md)）
+
+### 流程规范
+- ✅ 研发流程总纲（[DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md)）
+- ✅ 分支策略 → `dev` / `test` / `main` 三层主干 + feature 分支
+- ✅ **需求生命周期规范**（[REQUIREMENT_LIFECYCLE.md](../process/REQUIREMENT_LIFECYCLE.md)）—— 7 阶段、6 列状态机、维持动力机制、反模式清单
+- ✅ Issue 模板升级为 8 段（含画像、反向论证、依赖、工时、双 checklist）
 - ✅ CLAUDE.md 撰写（新 Claude 会话的工作指南）
-- ✅ 分支策略调整 → `dev` / `test` / `main` 三层主干 + feature 分支（[DEVELOPMENT_PROCESS.md §4.1](../process/DEVELOPMENT_PROCESS.md)）
+
+### 工具链
+- ✅ Homebrew 升级到 5.1.15（适配 macOS 26）
+- ✅ 镜像配置：brew git 主仓 USTC、API 域 USTC、bottle 域 USTC
+- ✅ `gh` CLI 安装并完成 GitHub 认证
+- ✅ git proxy 改正为 7897（之前误配 7890）
+- ✅ Claude Code plugin 装齐（按需求 / 设计 / 开发 / 验收 各环节配套）：
+  - `frontend-design`（反 AI slop）
+  - `interview`（Socratic 需求访谈）
+  - `commit` / `github`（提交 / PR / babysit）
+  - `langchain-community`（LangGraph / RAG 脚手架）
+  - `superpowers`（TDD / debugging / writing-plans 等）
 
 ### 仓库基建
-- ✅ 本地 git 仓库初始化（`main` / `dev` / `test` 三条主干，全部从 `5579a98` 出发）
+- ✅ 本地 git 仓库初始化（`main` / `dev` / `test` 三条主干）
 - ✅ git identity 配置（`a1exyuan` / `alexyuan1999@gmail.com`）
-- ✅ remote 已加：`git@github.com:a1exyuan/CohorsAI.git`
+- ✅ remote：`git@github.com:a1exyuan/CohorsAI.git`
 - ✅ `.gitignore`、`README.md`
-- ✅ `.github/ISSUE_TEMPLATE/`（feature.md、bug.md）
+- ✅ `.github/ISSUE_TEMPLATE/`（feature.md 升级版、bug.md）
 - ✅ `.github/PULL_REQUEST_TEMPLATE.md`
 - ✅ `.github/workflows/ci.yml` 雏形
-- ✅ SSH key 配置 + GitHub 认证通过
-- ✅ GitHub 仓库已建（`a1exyuan/CohorsAI`，private）
-- ✅ 三条主干已 push 到远程并设置 upstream tracking
-- ✅ 提交历史：`a21d2c1` 初始化规划文档 → `ae89b71` CLAUDE.md+PROGRESS.md → `5579a98` 三主干分支策略
+- ✅ SSH key + GitHub 认证通过
+- ✅ 文档目录重组为 `docs/{product,process,status,adr,retro}`
+- ✅ 第一个 PR（#1）按规范走通：从 dev 拉 feature 分支 → squash merge → 删除分支
+
+### 提交历史
+- `a21d2c1` 初始化规划文档
+- `ae89b71` CLAUDE.md + PROGRESS.md
+- `5579a98` 三主干分支策略
+- `83d1e4b` 清理分支保护配置
+- `82cfda2` 文档目录重组为 docs/{product,process,status,adr,retro}
+- `f1b4fd4` 需求生命周期规范（PR #1）
+- `58d85a0` Merge PR #1 → dev
+
+## 进行中
+
+### 流程文档系列（按需写）
+- ⏳ **API_CONTRACT.md** —— 接口契约（命名 / 分页 / 错误码 / 时间格式）。**下一份要写**
+- ⏳ TESTING_GUIDE.md —— 测试规范（单元 / 接口 / E2E / 手测）
+- ⏳ BACKEND_GUIDE.md —— 后端开发规范（W1 启动前补）
+- ⏳ FRONTEND_GUIDE.md —— 前端开发规范（W2 启动前补）
+- ⏳ UI_GUIDE.md —— UI 设计规范（W2 启动前补）
+- ⏳ RELEASE_GUIDE.md —— 发布与回滚规范（W6 灰度前补）
 
 ## 紧接着的事（W0 启动）
 
@@ -62,15 +96,15 @@
 - [ ] Postgres 17 + pgvector
 
 ### GitHub 基建
-- [ ] 建 Projects 看板（4 列：Backlog / To Do / In Progress / Done）
+- [ ] 建 Projects 看板（**6 列**：Inbox / Triaged / Designed / In Progress / Acceptance / Done）
+- [ ] 建 11 个 label（详见 [REQUIREMENT_LIFECYCLE.md §8](../process/REQUIREMENT_LIFECYCLE.md)）
 - [ ] 建 Milestone `M0 - 准备就绪`
 - [ ] 把上面每条 checkbox 拆成 issue，挂到 M0 milestone
-- **下一次会话的入口任务**：让 Claude 帮忙草拟 W0 issues 的标题 + 描述，用户复制到 GitHub
 
 ## 进入 W1（M1: 后端 MVP）的入口
 
 W0 通过后开始 W1。第一个 PR 应该是：
-- 分支：`feat/0-bootstrap`（从 `dev` 拉）
+- 分支：`feat/<id>-bootstrap`（从 `dev` 拉）
 - 目标分支：合到 `dev`
 - 内容：后端项目脚手架（FastAPI + uv + ruff + mypy）+ 前端脚手架（Vite + React + TS + Tailwind + shadcn/ui）
 - 暂时不用接 LLM，先把目录结构 + lint + CI 跑通
@@ -79,28 +113,31 @@ W0 通过后开始 W1。第一个 PR 应该是：
 
 目前没有重大待解决项。所有需求决策都已对齐。
 
-唯一的隐性风险点：
+隐性风险点：
 
-- **LangGraph 学习曲线**：W1 末才能验证我们对它的理解是否到位。如果到 W1 末发现群聊式编排在 LangGraph 里写得不顺，立刻评估是否降级到自写编排。
-- **生成式 AI 备案**：V1 走灰度避开。但用户一旦想做小红书投流，要立即停下补备案，否则风险极大。
-- **智囊团 prompt 调优**：W5 整周做这件事。如果 W4 末发现效果差，提前进入 prompt 调优。
-- **三主干分支无强制保护**：用户决定不开 GitHub 分支保护规则，依赖自觉走 PR 流程。如果发现自己开始直推主干，要么重新开保护，要么降级回单 main 分支。
+- **LangGraph 学习曲线**：W1 末才能验证理解是否到位。装了 `langchain-community` plugin 辅助，但仍需提前评估降级方案
+- **生成式 AI 备案**：V1 走灰度避开。一旦想做小红书投流，立即停下补备案
+- **智囊团 prompt 调优**：W5 整周做。W4 末发现效果差则提前进入
+- **三主干分支无强制保护**：依赖自觉走 PR 流程。如发现自己直推主干，要么重启保护，要么降级回单 main
 
-## 上下文/环境状态
+## 上下文 / 环境状态
 
 - 工作目录：`/Users/juehu/Code/CohorsAI`（用户 `juehu`，组 `staff`）
-- 平台：darwin（macOS）
-- 网络代理：`127.0.0.1:7897`（git 已配 http/https proxy）
+- 平台：darwin（macOS 26 / Darwin 25.5，x86_64 Intel Mac）
+- 网络代理：`127.0.0.1:7897`（git http/https proxy 已配为 7897）
 - GitHub 仓库：`a1exyuan/CohorsAI`（private）
-- SSH 公钥已加到 GitHub，认证通过
-- 远程分支：`main` / `dev` / `test` 三条主干，HEAD 都指向 `5579a98`
-- LangChain 文档抓取技巧：URL 加 `.md` 后缀直接拿到 markdown 版（如 `https://docs.langchain.com/oss/python/langgraph/quickstart.md`）
+- SSH 公钥已加到 GitHub
+- 远程分支：`main` / `test` 在 `82cfda2`，`dev` 在 `58d85a0`（领先 main 2 个 commit，等迭代收尾时整体提升）
+- Homebrew 5.1.15 + USTC 镜像（brew/bottle/api 全部 USTC）
+- gh CLI 2.93.0，已认证，token scopes: gist / read:org / repo
+- LangChain 文档抓取技巧：URL 加 `.md` 后缀直接拿 markdown（如 `https://docs.langchain.com/oss/python/langgraph/quickstart.md`）
 
 ## 给下一个 Claude 会话的建议
 
-1. **先读 [CLAUDE.md](../../CLAUDE.md) + 本文件**，再读 PRD / ROADMAP / DEVELOPMENT_PROCESS
-2. 用户已和我（前一个 Claude）对齐过 19 项产品决策，**不要主动重新讨论这些**
-3. 用户期待你按 [DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md) 的协作模式工作（先讨论方案、不擅自动手）
-4. 默认下一步任务：帮用户草拟 W0 的 GitHub issues（标题 + 描述），用户复制到 GitHub 即可
+1. **先读 [CLAUDE.md](../../CLAUDE.md) + 本文件**，再读 PRD / ROADMAP / DEVELOPMENT_PROCESS / REQUIREMENT_LIFECYCLE
+2. 用户已和我（前一个 Claude）对齐过 19 项产品决策 + 10 项需求生命周期决策，**不要主动重新讨论这些**
+3. 用户期待你按 [DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md) 和 [REQUIREMENT_LIFECYCLE.md](../process/REQUIREMENT_LIFECYCLE.md) 的协作模式工作（先讨论方案、不擅自动手）
+4. **下一份待写文档：`docs/process/API_CONTRACT.md`**——接口契约规范，必须在 W1 后端动手前定下来
 5. 用户偏好直接、简短、有判断力的回复，不喜欢绕圈子和过度免责
-6. 用户的分支策略是 `dev` 日常集成 / `test` staging 验证 / `main` 生产发布，feature 分支从 `dev` 拉、合回 `dev`，不要默认 squash merge 到 main
+6. 分支策略：`dev` 日常集成 / `test` staging / `main` prod；feature 分支从 `dev` 拉、合回 `dev` 用 squash；dev → test → main 用普通 merge
+7. 工具链：gh CLI 已装并认证，发 PR 用 `gh pr create --base dev`；plugin 装齐（interview / commit / github / langchain-community / frontend-design / superpowers）
