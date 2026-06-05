@@ -7,101 +7,108 @@
 
 ## 整体阶段
 
-**当前处于：流程文档建设完成，准备进入 W1 开发**
+**当前处于：W1 开发中（bootstrap 完成，准备进入 LangGraph 编排）**
 
-三份核心流程文档已合并到 dev。工具链就绪。下一步是 bootstrap（后端 + 前端脚手架）。
+脚手架已合并到 dev，后端 + 前端 CI 全绿。所有流程文档就绪。下一步是 M1 核心：LangGraph 群聊编排 + SSE 流式接口。
 
 ## 已完成
 
 ### 产品 / 设计阶段
-- ✅ 产品定位讨论 → 群聊式 AI 智囊团（小红书博主 + 个人用户）
-- ✅ 编排框架决策 → LangGraph
-- ✅ 模型接入方案 → 单一聚合网关 + OpenAI/Anthropic 双协议
-- ✅ 加密策略 → 字段加密 + 后台 UI 不展示 + 审计日志
-- ✅ 商业模式 → 免费跑量 + 后期接卡网/兑换码
-- ✅ 备案策略 → V1 灰度内测，先开发到 1.0 可上线再做备案
 - ✅ PRD 定稿（[PRD.md](../product/PRD.md)，含 19 条决策表）
 - ✅ V1 路线图（[ROADMAP.md](../product/ROADMAP.md)，6 周计划，M0-M6 里程碑）
+- ✅ 备案策略 → V1 灰度内测，先开发到 1.0 可上线再做备案
 
-### 流程规范（全部在 dev 分支，未提升到 main）
-- ✅ 研发流程总纲（[DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md)）
-- ✅ 分支策略 → `dev` / `test` / `main` 三层主干 + feature 分支
-- ✅ **需求生命周期规范**（[REQUIREMENT_LIFECYCLE.md](../process/REQUIREMENT_LIFECYCLE.md)）—— PR #1
-- ✅ **API 接口契约**（[API_CONTRACT.md](../process/API_CONTRACT.md)）—— PR #3，19 项决策
-- ✅ **测试规范**（[TESTING_GUIDE.md](../process/TESTING_GUIDE.md)）—— PR #4，含 LangGraph/SSE/安全测试/eval
-- ✅ Issue 模板升级（8 段，含画像/反向论证/双 checklist/工时预估）
-- ✅ CLAUDE.md 撰写（新 Claude 会话的工作指南）
-
-### 工具链
-- ✅ Homebrew 5.1.15（适配 macOS 26）+ USTC 镜像
-- ✅ gh CLI 2.93.0，已认证（`a1exyuan`）
-- ✅ git proxy 7897，SSH 推拉正常
-- ✅ Claude Code plugins：frontend-design / interview / commit / github / langchain-community / superpowers
-- ✅ **SessionStart hook**：新会话启动时自动读取 CLAUDE.md + PROGRESS.md 并给出任务建议（`.claude/settings.json`）
+### 流程规范（全部在 dev 分支）
+- ✅ [DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md)（三主干分支策略）
+- ✅ [REQUIREMENT_LIFECYCLE.md](../process/REQUIREMENT_LIFECYCLE.md)（PR #1）
+- ✅ [API_CONTRACT.md](../process/API_CONTRACT.md)（PR #3，19 项决策）
+- ✅ [TESTING_GUIDE.md](../process/TESTING_GUIDE.md)（PR #4）
+- ✅ [BACKEND_GUIDE.md](../process/BACKEND_GUIDE.md)（PR #8，13 项决策）
 
 ### 仓库基建
 - ✅ GitHub 仓库：`a1exyuan/CohorsAI`（private）
-- ✅ 三主干：`main`（`82cfda2`）/ `dev`（`ebe28f2`）/ `test`（`82cfda2`）
-- ✅ `dev` 领先 `main` 6 个 commit（3 份流程文档 + 进度更新）
-- ✅ 文档目录：`docs/{product,process,status,adr,retro}`
-- ✅ PR 流程跑通：PR #1 / #3 / #4 均已 squash merge 到 dev
+- ✅ 三主干：`main`（`82cfda2`）/ `dev`（最新）/ `test`（`82cfda2`）
+- ✅ 11 个 GitHub label（inbox / cooling / status:* / discussion / needs-info / stale）
+- ✅ Milestone M1（`M1 - 后端 MVP`，截止 2026-06-13）
+- ✅ GitHub Projects 看板（6 列）
+- ✅ SessionStart hook（新会话自动读文档并给出任务建议）
+
+### 工具链
+- ✅ Python 3.12.13 + uv 0.11.19
+- ✅ Node 22 + pnpm 11.5.2
+- ✅ Homebrew 5.1.15 + USTC 镜像
+- ✅ gh CLI 2.93.0，已认证（`a1exyuan`）
+- ✅ Claude Code plugins：frontend-design / interview / commit / github / superpowers
+
+### W1 开发进度
+- ✅ **Issue #5：bootstrap PR #6 已合**
+  - 后端：FastAPI + uv + ruff + mypy + pytest，`/api/v1/health` 返回 200
+  - 前端：Vite + React 19 + TS + Tailwind v4 + framer-motion + vitest
+  - CI 全绿（backend 13s + frontend 29s）
+- ✅ **Issue #7：BACKEND_GUIDE.md PR #8 已合**
 
 ## 进行中
 
 ### 待写流程文档（按 Milestone 触发）
-- ⏳ BACKEND_GUIDE.md —— W1 启动前写（下一个要写的）
 - ⏳ FRONTEND_GUIDE.md + UI_GUIDE.md —— W2 启动前写
 - ⏳ RELEASE_GUIDE.md —— W6 灰度前写
 
-## 下一步（W1 启动）
+## 下一步（M1 核心任务）
 
-### 立刻要做的事
+**W1 最小可验收形态：**
+```bash
+curl -N http://localhost:8000/chat/stream -d '{"squad_id":1,"message":"你好"}'
+# 能持续收到 token 流
+```
 
-**第一步：建 GitHub Issues + Projects 看板**（在开始写代码前）
-- 建 Projects 看板：6 列（Inbox / Triaged / Designed / In Progress / Acceptance / Done）
-- 建 11 个 label（见 [REQUIREMENT_LIFECYCLE.md §8](../process/REQUIREMENT_LIFECYCLE.md)）
-- 建 Milestone `M1 - 后端 MVP`
-- 建第一个 issue：`feat: bootstrap 后端 + 前端脚手架`
+**接下来要做的 issues（按顺序）：**
 
-**第二步：bootstrap PR**
-- 分支：`feat/<id>-bootstrap`（从 `dev` 拉）
-- 后端：FastAPI + uv + ruff + mypy + pytest + 目录结构
-- 前端：Vite + React + TS + Tailwind + shadcn/ui + Vitest
-- CI：让 lint + type check + 测试全跑通
-- **不接 LLM，先跑通目录结构 + CI**
+1. **数据库初始化**（issue 待建）
+   - 接入 asyncpg + SQLAlchemy 2.0
+   - 建 User / Squad / Session / Message 等基础表
+   - Alembic 迁移配置
+   - 接加密字段（EncryptedStr）
 
-**第三步：写 BACKEND_GUIDE.md**（bootstrap PR 合并后）
+2. **鉴权接口**（issue 待建）
+   - 邮箱注册 / 登录 / 登出
+   - Cookie session 管理
+   - 安全测试（TESTING_GUIDE.md §1.8）
+
+3. **LangGraph 群聊编排**（issue 待建，M1 难点）
+   - LangGraph StateGraph 定义
+   - 主持人 → 成员 → 团长 路由
+   - SSE 流式推送（API_CONTRACT.md §9）
+   - streaming fixture 测试（TESTING_GUIDE.md §1.7）
 
 ## W1 整体目标（来自 ROADMAP.md）
 
 ```
-最小可验收形态：
 curl -N http://localhost:8000/chat/stream -d '{"squad_id":1,"message":"你好"}'
 能持续收到 token 流，会话结束消息已写入 DB（加密），LangGraph checkpoint 表有记录。
 ```
 
 ## 重要的待解决项 / 隐性风险
 
-- **LangGraph 学习曲线**：W1 末验证编排理解是否到位，装了 `langchain-community` plugin 辅助
-- **生成式 AI 备案**：用户决定先开发到 1.0 可上线再做备案，V1 走灰度内测
+- **LangGraph 学习曲线**：下一个 issue 才能验证理解是否到位
+- **生成式 AI 备案**：V1 走灰度内测，先开发到可上线再做
 - **智囊团 prompt 调优**：W5 整周，届时启动 LangSmith eval framework
 - **三主干无强制保护**：依赖自觉走 PR 流程
 
 ## 上下文 / 环境状态
 
-- 工作目录：`/Users/juehu/Code/CohorsAI`（用户 `juehu`，组 `staff`）
-- 平台：darwin（macOS 26 / Darwin 25.5，x86_64 Intel Mac）
+- 工作目录：`/Users/juehu/Code/CohorsAI`（用户 `juehu`）
+- 平台：macOS 26 / Darwin 25.5，x86_64 Intel Mac
 - 网络代理：`127.0.0.1:7897`
 - GitHub 仓库：`a1exyuan/CohorsAI`（private），SSH 已认证
-- 远程分支：`main` / `test` 在 `82cfda2`，`dev` 在 `ebe28f2`
-- Homebrew 5.1.15 + USTC 镜像（brew/bottle/api）
-- gh CLI 2.93.0，token scopes: gist / read:org / repo
+- `dev` 最新（含 bootstrap + 所有流程文档），`main` / `test` 在 `82cfda2`
+- 后端工作目录：`backend/`，前端工作目录：`frontend/`
 
 ## 给下一个 Claude 会话的建议
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
-2. 用户已对齐 19 项产品决策 + 10 项需求生命周期决策 + 19 项 API 契约决策 + 15 项测试策略，**不要重新讨论**
-3. 分支策略：`dev` 日常集成 / `test` staging / `main` prod；feature 从 `dev` 拉、合回 `dev` 用 squash
-4. **下一步任务**：建 GitHub Projects 看板 + label + Milestone，然后开始 bootstrap PR
-5. 用户偏好：直接、简短、有判断力；不喜欢绕圈子；先讨论方案再动手
-6. 流程文档齐全，动手前先读对应文档（REQUIREMENT_LIFECYCLE / API_CONTRACT / TESTING_GUIDE）
+2. 所有流程文档已齐，动手前必读：BACKEND_GUIDE / API_CONTRACT / TESTING_GUIDE
+3. 下一步任务：建数据库初始化 issue → 鉴权 issue → LangGraph 编排 issue
+4. 建 issue 前先建迷你 PRD（REQUIREMENT_LIFECYCLE.md §3），不要跳过
+5. 用户偏好：直接、简短、有判断力；先方案后动手；严格按流程
+6. 分支策略：从 `dev` 拉 `feat/<id>-xxx`，合回 `dev` 用 squash
+7. 工具：`gh pr create --base dev` 发 PR；langchain-community plugin 已卸载（MCP 工具名太长），LangGraph 文档用 curl 直接拉 `.md` 后缀
