@@ -20,11 +20,11 @@
 - ✅ 加密策略 → 字段加密 + 后台 UI 不展示 + 审计日志
 - ✅ 商业模式 → 免费跑量 + 后期接卡网/兑换码（用户已有系统）
 - ✅ 备案策略 → V1 灰度内测，不公开拉新
-- ✅ PRD 定稿（[PRD.md](./PRD.md)，含 19 条决策表）
-- ✅ V1 路线图（[ROADMAP.md](./ROADMAP.md)，6 周计划，M0-M6 里程碑）
-- ✅ 研发流程规范（[DEVELOPMENT_PROCESS.md](./DEVELOPMENT_PROCESS.md)）
+- ✅ PRD 定稿（[PRD.md](../product/PRD.md)，含 19 条决策表）
+- ✅ V1 路线图（[ROADMAP.md](../product/ROADMAP.md)，6 周计划，M0-M6 里程碑）
+- ✅ 研发流程规范（[DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md)）
 - ✅ CLAUDE.md 撰写（新 Claude 会话的工作指南）
-- ✅ 分支策略调整 → `dev` / `test` / `main` 三层主干 + feature 分支（[DEVELOPMENT_PROCESS.md §4.1](./DEVELOPMENT_PROCESS.md)）
+- ✅ 分支策略调整 → `dev` / `test` / `main` 三层主干 + feature 分支（[DEVELOPMENT_PROCESS.md §4.1](../process/DEVELOPMENT_PROCESS.md)）
 
 ### 仓库基建
 - ✅ 本地 git 仓库初始化（`main` / `dev` / `test` 三条主干，全部从 `5579a98` 出发）
@@ -41,7 +41,7 @@
 
 ## 紧接着的事（W0 启动）
 
-按 [ROADMAP.md](./ROADMAP.md) W0 章节：
+按 [ROADMAP.md](../product/ROADMAP.md) W0 章节：
 
 ### 关键路径（卡时间的）
 - [ ] 公司 / 个体工商户主体确认（如未注册，启动注册）
@@ -98,9 +98,9 @@ W0 通过后开始 W1。第一个 PR 应该是：
 
 ## 给下一个 Claude 会话的建议
 
-1. **先读 [CLAUDE.md](./CLAUDE.md) + 本文件**，再读 PRD / ROADMAP / DEVELOPMENT_PROCESS
+1. **先读 [CLAUDE.md](../../CLAUDE.md) + 本文件**，再读 PRD / ROADMAP / DEVELOPMENT_PROCESS
 2. 用户已和我（前一个 Claude）对齐过 19 项产品决策，**不要主动重新讨论这些**
-3. 用户期待你按 [DEVELOPMENT_PROCESS.md](./DEVELOPMENT_PROCESS.md) 的协作模式工作（先讨论方案、不擅自动手）
+3. 用户期待你按 [DEVELOPMENT_PROCESS.md](../process/DEVELOPMENT_PROCESS.md) 的协作模式工作（先讨论方案、不擅自动手）
 4. 默认下一步任务：帮用户草拟 W0 的 GitHub issues（标题 + 描述），用户复制到 GitHub 即可
 5. 用户偏好直接、简短、有判断力的回复，不喜欢绕圈子和过度免责
 6. 用户的分支策略是 `dev` 日常集成 / `test` staging 验证 / `main` 生产发布，feature 分支从 `dev` 拉、合回 `dev`，不要默认 squash merge 到 main

@@ -6,9 +6,10 @@
 
 ## 文档
 
-- [PRD.md](./PRD.md) — 产品需求文档（v1 定稿）
-- [ROADMAP.md](./ROADMAP.md) — V1 项目时间线与里程碑
-- [DEVELOPMENT_PROCESS.md](./DEVELOPMENT_PROCESS.md) — 标准研发流程
+- [PRD.md](./docs/product/PRD.md) — 产品需求文档（v1 定稿）
+- [ROADMAP.md](./docs/product/ROADMAP.md) — V1 项目时间线与里程碑
+- [DEVELOPMENT_PROCESS.md](./docs/process/DEVELOPMENT_PROCESS.md) — 标准研发流程
+- [PROGRESS.md](./docs/status/PROGRESS.md) — 当前进度
 
 ## 技术栈
 
@@ -18,7 +19,7 @@
 - **模型**：单一聚合网关，OpenAI 协议 + Anthropic 协议
 - **部署**：国内云
 
-详细技术决策见 [PRD.md 第 10 节](./PRD.md)。
+详细技术决策见 [PRD.md 第 10 节](./docs/product/PRD.md)。
 
 ## 当前状态
 

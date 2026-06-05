@@ -1,7 +1,7 @@
 # CohorsAI 标准研发流程
 
 > 适用于：全职单兵开发 + GitHub 协作工具
-> 配套文档：[PRD.md](./PRD.md) · [ROADMAP.md](./ROADMAP.md)
+> 配套文档：[PRD.md](../product/PRD.md) · [ROADMAP.md](../product/ROADMAP.md)
 
 ---
 
@@ -495,7 +495,7 @@ Backlog → To Do（本周做）→ In Progress（正在做）→ Done
 
 ## 附录：第一周如何启动
 
-完整指引见 [ROADMAP.md](./ROADMAP.md) 的 W0/W1 章节。
+完整指引见 [ROADMAP.md](../product/ROADMAP.md) 的 W0/W1 章节。
 
 简化清单：
 1. 在 GitHub 上把 `.github/` 目录的模板和 CI 配置接进去（已经在仓库里了）

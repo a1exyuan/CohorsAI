@@ -12,9 +12,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 工作前先读完这三份，所有关键决策都在里面：
 
-1. [PRD.md](./PRD.md) —— 产品需求文档定稿，含 19 条决策表（第 12 节）
-2. [ROADMAP.md](./ROADMAP.md) —— V1 6 周路线图（M0-M6 里程碑）
-3. [DEVELOPMENT_PROCESS.md](./DEVELOPMENT_PROCESS.md) —— 研发流程规范（issue/branch/PR/复盘）
+1. [PRD.md](./docs/product/PRD.md) —— 产品需求文档定稿，含 19 条决策表（第 12 节）
+2. [ROADMAP.md](./docs/product/ROADMAP.md) —— V1 6 周路线图（M0-M6 里程碑）
+3. [DEVELOPMENT_PROCESS.md](./docs/process/DEVELOPMENT_PROCESS.md) —— 研发流程规范（issue/branch/PR/复盘）
 
 ## 关键决策（不要重新讨论）
 
@@ -50,11 +50,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 CohorsAI/
-├── PRD.md                       产品需求文档
-├── ROADMAP.md                   6 周路线图
-├── DEVELOPMENT_PROCESS.md       研发流程
-├── PROGRESS.md                  当前进度（每次会话切换前更新）
 ├── README.md
+├── CLAUDE.md                    Claude 会话工作指南
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   ├── PULL_REQUEST_TEMPLATE.md
@@ -62,6 +59,13 @@ CohorsAI/
 ├── backend/                     待创建（FastAPI + LangGraph）
 ├── frontend/                    待创建（React + Vite）
 └── docs/
+    ├── product/
+    │   ├── PRD.md               产品需求文档
+    │   └── ROADMAP.md           6 周路线图
+    ├── process/
+    │   └── DEVELOPMENT_PROCESS.md  研发流程
+    ├── status/
+    │   └── PROGRESS.md          当前进度（每次会话切换前更新）
     ├── adr/                     架构决策记录
     └── retro/                   Milestone 复盘
 ```
@@ -108,7 +112,7 @@ CohorsAI/
 
 ## 第一周（W1）的具体目标
 
-参见 [ROADMAP.md](./ROADMAP.md) 的 W1 章节。最小可验收形态：
+参见 [ROADMAP.md](./docs/product/ROADMAP.md) 的 W1 章节。最小可验收形态：
 
 ```bash
 curl -N http://localhost:8000/chat/stream -d '{"squad_id":1,"message":"你好"}'
