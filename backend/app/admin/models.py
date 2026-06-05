@@ -4,7 +4,7 @@ from sqlalchemy import ForeignKey, Index
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.base import Base, TimestampMixin, TZDateTime, UUIDMixin
 
 
 class AuditLog(Base, UUIDMixin, TimestampMixin):
@@ -17,4 +17,4 @@ class AuditLog(Base, UUIDMixin, TimestampMixin):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     event_kind: Mapped[str] = mapped_column(nullable=False)
     payload: Mapped[dict[str, object] | None] = mapped_column(JSONB, default=None)
-    occurred_at: Mapped[datetime] = mapped_column(nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)

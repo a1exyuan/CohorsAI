@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import event, func
+from sqlalchemy import DateTime, event, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+TZDateTime = DateTime(timezone=True)
 
 
 class Base(DeclarativeBase):
@@ -22,9 +24,11 @@ def _apply_column_defaults(target: Base, args: tuple, kwargs: dict) -> None:  # 
 
 
 class TimestampMixin:
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        TZDateTime, server_default=func.now(), nullable=False
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        TZDateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 

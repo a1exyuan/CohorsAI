@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.crypto import EncryptedStr
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.base import Base, TimestampMixin, TZDateTime, UUIDMixin
 
 
 class Session(Base, UUIDMixin, TimestampMixin):
@@ -16,7 +16,7 @@ class Session(Base, UUIDMixin, TimestampMixin):
     squad_id: Mapped[str] = mapped_column(ForeignKey("squads.id"), nullable=False)
     title: Mapped[str | None] = mapped_column(default=None)
     status: Mapped[str] = mapped_column(default="active", nullable=False)
-    deleted_at: Mapped[datetime | None] = mapped_column(default=None)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime, default=None)
 
 
 class Message(Base, UUIDMixin):
@@ -36,4 +36,4 @@ class Message(Base, UUIDMixin):
     content_encrypted: Mapped[str] = mapped_column(EncryptedStr, nullable=False)
     message_type: Mapped[str] = mapped_column(default="text", nullable=False)
     metadata_: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB, default=None)
-    created_at: Mapped[datetime] = mapped_column(server_default="now()", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, server_default="now()", nullable=False)

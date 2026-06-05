@@ -15,6 +15,12 @@ from app.core.security import (
 )
 
 
+def _email_hash(email: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(email.lower().strip().encode()).hexdigest()
+
+
 async def register_user(
     db: AsyncSession,
     *,
@@ -22,7 +28,8 @@ async def register_user(
     password: str,
     nickname: str,
 ) -> tuple[User, str]:
-    existing = await db.scalar(select(User).where(User.email_encrypted == email))
+    email_h = _email_hash(email)
+    existing = await db.scalar(select(User).where(User.email_hash == email_h))
     if existing:
         raise ConflictError(
             code="CONFLICT_EMAIL_EXISTS",
@@ -31,6 +38,7 @@ async def register_user(
 
     user = User(
         email_encrypted=email,
+        email_hash=email_h,
         password_hash=hash_password(password),
         nickname=nickname,
     )
@@ -56,7 +64,7 @@ async def login_user(
     email: str,
     password: str,
 ) -> tuple[User, str]:
-    user = await db.scalar(select(User).where(User.email_encrypted == email))
+    user = await db.scalar(select(User).where(User.email_hash == _email_hash(email)))
     if not user or not verify_password(password, user.password_hash):
         raise AuthError("AUTH_INVALID_CREDENTIALS", "邮箱或密码不正确")
 
