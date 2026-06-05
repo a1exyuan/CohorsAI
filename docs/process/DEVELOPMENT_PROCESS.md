@@ -1,7 +1,7 @@
 # CohorsAI 标准研发流程
 
 > 适用于：全职单兵开发 + GitHub 协作工具
-> 配套文档：[PRD.md](../product/PRD.md) · [ROADMAP.md](../product/ROADMAP.md) · [REQUIREMENT_LIFECYCLE.md](./REQUIREMENT_LIFECYCLE.md) · [API_CONTRACT.md](./API_CONTRACT.md)
+> 配套文档：[PRD.md](../product/PRD.md) · [ROADMAP.md](../product/ROADMAP.md) · [REQUIREMENT_LIFECYCLE.md](./REQUIREMENT_LIFECYCLE.md) · [API_CONTRACT.md](./API_CONTRACT.md) · [TESTING_GUIDE.md](./TESTING_GUIDE.md)
 
 > 本文档聚焦**开发侧**（分支 / commit / PR / 测试 / 部署）。**需求侧**（Inbox / Triage / 验收）见 [REQUIREMENT_LIFECYCLE.md](./REQUIREMENT_LIFECYCLE.md)。
 
