@@ -1,0 +1,111 @@
+# --- 操作系统 ---
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+
+# --- 编辑器 / IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursor/
+.aider*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# venv
+.venv/
+venv/
+env/
+ENV/
+
+# uv
+.uv-cache/
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# mypy / ruff
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+
+# --- Node / 前端 ---
+node_modules/
+.pnpm-store/
+.npm
+.yarn/cache
+.yarn/install-state.gz
+dist/
+.next/
+.turbo/
+.vite/
+.cache/
+
+# --- 日志 ---
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- 环境变量与密钥 ---
+# 任何含密钥/密码的本地配置都不提交
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+!**/public.key
+
+# --- 数据库 / 临时数据 ---
+*.sqlite
+*.sqlite3
+*.db
+postgres-data/
+data/local/
+tmp/
+.tmp/
+
+# --- 构建产物 ---
+*.tsbuildinfo
+
+# --- LangSmith / LangChain 缓存 ---
+.langchain/
+.langgraph/
+
+# --- 其他 ---
+.claude/
