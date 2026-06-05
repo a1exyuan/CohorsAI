@@ -1,6 +1,11 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import uuid
 
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+
+from app.auth.router import router as auth_router
+from app.core.handlers import register_handlers
 from app.routers import health
 
 app = FastAPI(
@@ -11,6 +16,17 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
 )
 
+
+class RequestIDMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        request_id = f"req_{uuid.uuid4().hex[:16]}"
+        request.state.request_id = request_id
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = request_id
+        return response
+
+
+app.add_middleware(RequestIDMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -19,4 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+register_handlers(app)
+
 app.include_router(health.router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
