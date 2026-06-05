@@ -108,4 +108,5 @@ tmp/
 .langgraph/
 
 # --- 其他 ---
-.claude/
+.claude/*
+!.claude/settings.json
