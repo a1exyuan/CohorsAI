@@ -16,15 +16,13 @@ def _apply_column_defaults(target: Base, args: tuple, kwargs: dict) -> None:  # 
     for col in mapper.columns:
         if col.key not in kwargs and col.default is not None:
             if col.default.is_scalar:
-                kwargs[col.key] = col.default.arg
+                kwargs[col.key] = col.default.arg  # type: ignore[attr-defined]
             elif col.default.is_callable:
-                kwargs[col.key] = col.default.arg({})
+                kwargs[col.key] = col.default.arg({})  # type: ignore[attr-defined]
 
 
 class TimestampMixin:
-    created_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )

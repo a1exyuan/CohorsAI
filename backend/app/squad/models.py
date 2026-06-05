@@ -6,9 +6,7 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 class Squad(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "squads"
-    __table_args__ = (
-        Index("ix_squads_user_updated", "user_id", "updated_at"),
-    )
+    __table_args__ = (Index("ix_squads_user_updated", "user_id", "updated_at"),)
 
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
@@ -18,9 +16,7 @@ class Squad(Base, UUIDMixin, TimestampMixin):
 
 class AgentConfig(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "agent_configs"
-    __table_args__ = (
-        Index("ix_agent_configs_squad_sort", "squad_id", "sort_order"),
-    )
+    __table_args__ = (Index("ix_agent_configs_squad_sort", "squad_id", "sort_order"),)
 
     squad_id: Mapped[str] = mapped_column(ForeignKey("squads.id"), nullable=False)
     role: Mapped[str] = mapped_column(nullable=False)

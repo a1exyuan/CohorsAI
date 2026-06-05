@@ -2,11 +2,10 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-import app.auth.models  # noqa: F401
-import app.squad.models  # noqa: F401
-import app.chat.models  # noqa: F401
 import app.admin.models  # noqa: F401
-
+import app.auth.models  # noqa: F401
+import app.chat.models  # noqa: F401
+import app.squad.models  # noqa: F401
 from app.db import Base, engine
 from app.db.session import AsyncSessionFactory
 from app.main import app
@@ -23,10 +22,9 @@ async def create_tables():
 
 @pytest.fixture
 async def db() -> AsyncSession:
-    async with AsyncSessionFactory() as session:
-        async with session.begin():
-            yield session
-            await session.rollback()
+    async with AsyncSessionFactory() as session, session.begin():
+        yield session
+        await session.rollback()
 
 
 @pytest.fixture

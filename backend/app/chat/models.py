@@ -10,9 +10,7 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 class Session(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "sessions"
-    __table_args__ = (
-        Index("ix_sessions_user_updated", "user_id", "updated_at"),
-    )
+    __table_args__ = (Index("ix_sessions_user_updated", "user_id", "updated_at"),)
 
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     squad_id: Mapped[str] = mapped_column(ForeignKey("squads.id"), nullable=False)
@@ -37,9 +35,5 @@ class Message(Base, UUIDMixin):
     )
     content_encrypted: Mapped[str] = mapped_column(EncryptedStr, nullable=False)
     message_type: Mapped[str] = mapped_column(default="text", nullable=False)
-    metadata_: Mapped[dict[str, object] | None] = mapped_column(
-        "metadata", JSONB, default=None
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        server_default="now()", nullable=False
-    )
+    metadata_: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB, default=None)
+    created_at: Mapped[datetime] = mapped_column(server_default="now()", nullable=False)

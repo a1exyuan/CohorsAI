@@ -1,10 +1,11 @@
 """测试 model 定义是否正确（字段、默认值、表名）。不需要 DB 连接。"""
-from datetime import datetime, timezone
 
-from app.auth.models import User
-from app.squad.models import AgentConfig, Squad
-from app.chat.models import Message, Session
+from datetime import UTC, datetime
+
 from app.admin.models import AuditLog
+from app.auth.models import User
+from app.chat.models import Message, Session
+from app.squad.models import AgentConfig, Squad
 
 
 def test_user_defaults() -> None:
@@ -61,7 +62,7 @@ def test_message_defaults() -> None:
 
 
 def test_audit_log_fields() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     log = AuditLog(
         user_id="user-1",
         event_kind="auth.register",
