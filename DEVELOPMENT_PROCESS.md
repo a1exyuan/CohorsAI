@@ -449,15 +449,6 @@ Backlog → To Do（本周做）→ In Progress（正在做）→ Done
 #### Milestone
 对应 ROADMAP 里的 M0-M6，把 issue 挂到对应 Milestone。
 
-#### Branch Protection
-GitHub 仓库 Settings → Branches → 给 `main` / `test` / `dev` 三条主干各加一条保护规则：
-- ✅ Require pull request before merging
-- ✅ Require status checks to pass before merging
-- ✅ Block force pushes
-- ❌ Require approvals（单兵不勾，否则自己也合并不了）
-
-> 注：Rulesets 在私人账号 + 私有仓库下不强制生效，必须用老的 Branch protection rules。
-
 ---
 
 ## 9. 单兵纪律（最重要的部分）
@@ -509,9 +500,8 @@ GitHub 仓库 Settings → Branches → 给 `main` / `test` / `dev` 三条主干
 简化清单：
 1. 在 GitHub 上把 `.github/` 目录的模板和 CI 配置接进去（已经在仓库里了）
 2. 在 `main` 之外创建 `dev` 和 `test` 两条主干分支并推到远程
-3. 给 `main` / `test` / `dev` 三条主干各加分支保护
-4. 建 Project 看板
-5. 把 ROADMAP 的 M0 任务全部建成 GitHub Issues，挂到 M0 milestone
-6. 从 `dev` 拉第一个分支 `feat/0-bootstrap`，创建后端 / 前端项目脚手架
-7. 提 PR 到 `dev`，自我 review，合并
-8. 第一个 commit 写进历史，正式开工
+3. 建 Project 看板
+4. 把 ROADMAP 的 M0 任务全部建成 GitHub Issues，挂到 M0 milestone
+5. 从 `dev` 拉第一个分支 `feat/0-bootstrap`，创建后端 / 前端项目脚手架
+6. 提 PR 到 `dev`，自我 review，合并
+7. 第一个 commit 写进历史，正式开工
