@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sqlalchemy import ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.crypto import EncryptedStr
@@ -17,3 +18,16 @@ class User(Base, UUIDMixin, TimestampMixin):
     is_admin: Mapped[bool] = mapped_column(default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class UserSession(Base, UUIDMixin):
+    __tablename__ = "user_sessions"
+    __table_args__ = (
+        Index("ix_user_sessions_token_hash", "token_hash"),
+        Index("ix_user_sessions_user_id", "user_id"),
+    )
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    token_hash: Mapped[str] = mapped_column(nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(nullable=False)
+    created_at: Mapped[datetime] = mapped_column(server_default="now()", nullable=False)

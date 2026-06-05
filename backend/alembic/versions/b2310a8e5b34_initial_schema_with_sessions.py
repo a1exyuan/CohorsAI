@@ -1,8 +1,8 @@
-"""initial_schema
+"""initial_schema_with_sessions
 
-Revision ID: 3704e91f009c
+Revision ID: b2310a8e5b34
 Revises: 
-Create Date: 2026-06-06 02:50:31.911549
+Create Date: 2026-06-06 03:16:45.631804
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '3704e91f009c'
+revision: str = 'b2310a8e5b34'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -60,6 +60,17 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index('ix_squads_user_updated', 'squads', ['user_id', 'updated_at'], unique=False)
+    op.create_table('user_sessions',
+    sa.Column('user_id', sa.String(), nullable=False),
+    sa.Column('token_hash', sa.String(), nullable=False),
+    sa.Column('expires_at', sa.DateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default='now()', nullable=False),
+    sa.Column('id', sa.String(), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_user_sessions_token_hash', 'user_sessions', ['token_hash'], unique=False)
+    op.create_index('ix_user_sessions_user_id', 'user_sessions', ['user_id'], unique=False)
     op.create_table('agent_configs',
     sa.Column('squad_id', sa.String(), nullable=False),
     sa.Column('role', sa.String(), nullable=False),
@@ -118,6 +129,9 @@ def downgrade() -> None:
     op.drop_table('sessions')
     op.drop_index('ix_agent_configs_squad_sort', table_name='agent_configs')
     op.drop_table('agent_configs')
+    op.drop_index('ix_user_sessions_user_id', table_name='user_sessions')
+    op.drop_index('ix_user_sessions_token_hash', table_name='user_sessions')
+    op.drop_table('user_sessions')
     op.drop_index('ix_squads_user_updated', table_name='squads')
     op.drop_table('squads')
     op.drop_index('ix_audit_logs_user_occurred', table_name='audit_logs')
