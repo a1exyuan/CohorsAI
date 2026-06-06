@@ -179,6 +179,6 @@ def build_graph() -> StateGraph:  # type: ignore[type-arg]
     return graph
 
 
-def compile_graph():  # type: ignore[no-untyped-def]
+def compile_graph(checkpointer=None):  # type: ignore[no-untyped-def]
     graph = build_graph()
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)

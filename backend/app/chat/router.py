@@ -77,9 +77,7 @@ async def _init_session(user: User, session_id: str | None, user_message: str) -
             session_id = chat_session.id
 
         result = await db.scalar(
-            select(func.coalesce(func.max(Message.seq), 0)).where(
-                Message.session_id == session_id
-            )
+            select(func.coalesce(func.max(Message.seq), 0)).where(Message.session_id == session_id)
         )
         seq = (result or 0) + 1
         msg = Message(
@@ -94,16 +92,12 @@ async def _init_session(user: User, session_id: str | None, user_message: str) -
     return session_id
 
 
-async def _save_agent_messages(
-    session_id: str, messages_to_save: list[dict[str, Any]]
-) -> None:
+async def _save_agent_messages(session_id: str, messages_to_save: list[dict[str, Any]]) -> None:
     if not messages_to_save:
         return
     async with AsyncSessionFactory() as db:
         result = await db.scalar(
-            select(func.coalesce(func.max(Message.seq), 0)).where(
-                Message.session_id == session_id
-            )
+            select(func.coalesce(func.max(Message.seq), 0)).where(Message.session_id == session_id)
         )
         seq = (result or 0) + 1
         for m in messages_to_save:
@@ -132,12 +126,19 @@ async def _stream_chat(
     messages_to_save: list[dict[str, Any]] = []
 
     async def _run_graph() -> None:
-        graph = compile_graph()  # type: ignore[no-untyped-call]
+        from starlette.requests import Request as _  # noqa: F401
+
+        # 获取 checkpointer（应用启动时初始化的）
+        from app.main import app as _app
+
+        checkpointer = getattr(_app.state, "checkpointer", None)
+        graph = compile_graph(checkpointer=checkpointer)  # type: ignore[no-untyped-call]
         initial_state: ChatState = {
             "messages": [HumanMessage(content=user_message)],
             "next_agent": "",
             "turn_count": 0,
         }
+        config = {"configurable": {"thread_id": session_id}}
 
         last_node = ""
         last_agent_id = ""
@@ -145,7 +146,7 @@ async def _stream_chat(
         current_content_buffer = ""
 
         try:
-            async for event in graph.astream_events(initial_state, version="v2"):
+            async for event in graph.astream_events(initial_state, config=config, version="v2"):
                 kind = event["event"]
                 metadata = event.get("metadata", {})
                 node = metadata.get("langgraph_node", "")
@@ -159,7 +160,10 @@ async def _stream_chat(
                     if node == "member_speak":
                         current_content_buffer += chunk.content
                         await queue.put(
-                            _sse("token", {"agentId": last_agent_id or "member", "content": chunk.content})
+                            _sse(
+                                "token",
+                                {"agentId": last_agent_id or "member", "content": chunk.content},
+                            )
                         )
                         last_node = node
                     elif node == "leader_summarize":
@@ -167,7 +171,14 @@ async def _stream_chat(
                             last_node = "leader_summarize"
                             last_agent_id = "leader"
                             await queue.put(
-                                _sse("agent_switch", {"agentId": "leader", "agentName": "团长", "agentRole": "leader"})
+                                _sse(
+                                    "agent_switch",
+                                    {
+                                        "agentId": "leader",
+                                        "agentName": "团长",
+                                        "agentRole": "leader",
+                                    },
+                                )
                             )
                         summary_buffer += chunk.content
                         await queue.put(
@@ -181,14 +192,21 @@ async def _stream_chat(
                         # 主持人追问用户
                         msgs = output.get("messages", [])
                         if msgs:
-                            ask_content = msgs[0].content if hasattr(msgs[0], "content") else str(msgs[0])
+                            ask_content = (
+                                msgs[0].content if hasattr(msgs[0], "content") else str(msgs[0])
+                            )
                             await queue.put(
-                                _sse("agent_switch", {"agentId": "host", "agentName": "主持人", "agentRole": "host"})
+                                _sse(
+                                    "agent_switch",
+                                    {"agentId": "host", "agentName": "主持人", "agentRole": "host"},
+                                )
                             )
                             await queue.put(
                                 _sse("token", {"agentId": "host", "content": ask_content})
                             )
-                            await queue.put(_sse("agent_done", {"agentId": "host", "messageId": ""}))
+                            await queue.put(
+                                _sse("agent_done", {"agentId": "host", "messageId": ""})
+                            )
                             messages_to_save.append(
                                 {"content": ask_content, "message_type": "text"}
                             )
@@ -198,11 +216,14 @@ async def _stream_chat(
                         agent_info = _find_agent(next_agent)
                         if agent_info:
                             await queue.put(
-                                _sse("agent_switch", {
-                                    "agentId": next_agent,
-                                    "agentName": agent_info["name"],
-                                    "agentRole": agent_info["role"],
-                                })
+                                _sse(
+                                    "agent_switch",
+                                    {
+                                        "agentId": next_agent,
+                                        "agentName": agent_info["name"],
+                                        "agentRole": agent_info["role"],
+                                    },
+                                )
                             )
 
                 elif kind == "on_chain_end" and event.get("name") == "member_speak":
@@ -219,12 +240,16 @@ async def _stream_chat(
                             {"content": summary_buffer, "message_type": "summary"}
                         )
                     await queue.put(
-                        _sse("chairman_summary", {"summaryMarkdown": summary_buffer, "messageId": ""})
+                        _sse(
+                            "chairman_summary", {"summaryMarkdown": summary_buffer, "messageId": ""}
+                        )
                     )
                     await queue.put(_sse("agent_done", {"agentId": "leader", "messageId": ""}))
 
         except Exception as e:
-            await queue.put(_sse("error", {"code": "INTERNAL_ERROR", "message": f"编排异常: {e!r}"}))
+            await queue.put(
+                _sse("error", {"code": "INTERNAL_ERROR", "message": f"编排异常: {e!r}"})
+            )
         finally:
             await queue.put(None)
 
@@ -238,10 +263,10 @@ async def _stream_chat(
 
     await task
 
-    try:
+    import contextlib
+
+    with contextlib.suppress(Exception):
         await _save_agent_messages(session_id, messages_to_save)
-    except Exception:
-        pass
 
     yield _sse("done", {"sessionId": session_id, "totalTokens": 0})
 
