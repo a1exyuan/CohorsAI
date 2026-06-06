@@ -118,6 +118,30 @@ curl -N http://localhost:8000/chat/stream -d '{"squad_id":1,"message":"你好"}'
 - 数据库：阿里云 RDS PostgreSQL 18.3（`8.165.63.60`，用户 `alex`，库 `cohors_dev`）
 - `.env` 已配置：DATABASE_URL + ENCRYPTION_KEY
 
+## 换电脑 / 新环境搭建步骤
+
+```bash
+# 1. 切到开发分支
+git checkout feat/12-langgraph-chat && git pull origin feat/12-langgraph-chat
+
+# 2. 安装依赖
+cd backend && uv sync --group test --group lint
+
+# 3. 配置 .env（复制 .env.example 后填入真实值）
+cp .env.example .env
+# 填入：DATABASE_URL, ENCRYPTION_KEY, MODEL_GATEWAY_BASE_URL, MODEL_GATEWAY_API_KEY
+# 以及 HOST_MODEL, MEMBER_MODEL, LEADER_MODEL
+
+# 4. 数据库迁移
+uv run alembic upgrade head
+
+# 5. 启动服务器
+uv run uvicorn app.main:app --port 8000
+
+# 6. 验证
+curl -s http://localhost:8000/api/v1/health
+```
+
 ## 给下一个 Claude 会话的建议
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
