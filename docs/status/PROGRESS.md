@@ -1,15 +1,17 @@
 # 当前进度
 
 > 每次会话切换前更新此文档。新会话从这里读起，能无缝接着干。
-> 最后更新：2026-06-06
+> 最后更新：2026-06-08
 
 ---
 
 ## 整体阶段
 
-**当前处于：W1 开发中（数据库 + 鉴权完成，下一步 LangGraph 编排）**
+**当前处于：W1 收尾（M1 后端 MVP 已达成最小可验收形态）**
 
-数据库层和鉴权接口已合并到 dev。下一步是 M1 核心难点：LangGraph 群聊编排 + SSE 流式接口。
+LangGraph 群聊编排 + SSE 流式推送已合并到 dev。`POST /api/v1/chat/stream` 能跑通三 agent 群聊（主持人 + 数据分析师 + 创意总监 + 团长），消息持久化到加密的 `messages` 表，DeepSeek 三模型分别承担 host/member/leader 角色。
+
+剩余 M1 收口动作：智囊团 CRUD（替换硬编码）、LangGraph PostgresSaver checkpoint 接入、鉴权接口的集成测试和安全测试。
 
 ## 已完成
 
@@ -34,9 +36,8 @@
 - ✅ SessionStart hook（新会话自动读文档并给出任务建议）
 
 ### 工具链
-- ✅ Python 3.12.13 + uv 0.11.19
-- ✅ Node 22 + pnpm 11.5.2
-- ✅ Homebrew 5.1.15 + USTC 镜像
+- ✅ Python 3.12 + uv 0.11.19
+- ✅ Node 22 + pnpm 11
 - ✅ gh CLI 2.93.0，已认证（`a1exyuan`）
 - ✅ Claude Code plugins：frontend-design / interview / commit / github / superpowers
 
@@ -61,6 +62,18 @@
   - RequestID middleware
   - audit_log() 审计日志函数
   - bcrypt 密码哈希
+- ✅ **Issue #12：LangGraph 群聊编排 + SSE PR #13 已合**
+  - LangGraph StateGraph：host_router → member_speak → leader_summarize
+  - 主持人动态路由（JSON 决策：assign / summarize / ask_user）
+  - SSE 事件序列：agent_switch → token → agent_done → chairman_summary → done（API_CONTRACT §9.2）
+  - 硬编码测试智囊团（主持人 + 数据分析师 + 创意总监 + 团长，UUID `00000...001`）
+  - 防死循环：turn_count 上限 10
+  - DeepSeek 三模型（host_model / member_model / leader_model 通过聚合网关接入）
+  - 消息持久化到 `messages` 表（content_encrypted）
+  - 手测验证：466 token + 3 agent_switch + 2 agent_done + 1 chairman_summary + 1 done
+- ✅ **Issue #18：CI 阻塞修复 PR #19 已合**
+  - ruff `extend-exclude=["alembic"]`（alembic 自动生成代码不进 lint）
+  - ci.yml 加 services.postgres（pgvector/pgvector:pg17）+ env 注入
 
 ## 进行中
 
@@ -69,68 +82,77 @@
 - ⏳ RELEASE_GUIDE.md —— W6 灰度前写
 
 ### 待补充
-- ⏳ 鉴权接口的集成测试和安全测试
+- ⏳ 鉴权接口的集成测试和安全测试（TESTING_GUIDE §1.8 标准）
+- ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
+- ⏳ LangGraph PostgresSaver checkpoint 接入（PR #13 内仅做了消息持久化，没接 checkpoint）
 
-## 下一步（M1 核心任务）
+## 下一步（M1 完整收口 → M3 前端骨架）
 
-**W1 最小可验收形态：**
-```bash
-curl -N http://localhost:8000/chat/stream -d '{"squad_id":1,"message":"你好"}'
-# 能持续收到 token 流
-```
+**接下来要做的 issues（按优先级）：**
 
-**接下来要做的 issues（按顺序）：**
-
-1. **LangGraph 群聊编排**（issue 待建，M1 难点）
-   - LangGraph StateGraph 定义
-   - 主持人 → 成员 → 团长 路由
-   - SSE 流式推送（API_CONTRACT.md §9）
-   - LangGraph PostgresSaver checkpoint 接入
-   - streaming fixture 测试（TESTING_GUIDE.md §1.7）
-
-2. **智囊团 CRUD**（issue 待建）
+1. **智囊团 CRUD + 预置数据**（替换 chat/router.py 里的 HARDCODED_SQUAD_ID）
    - POST/GET/PATCH/DELETE /api/v1/squads
-   - 预置 3 个官方智囊团（seed data）
+   - POST /api/v1/squads/{id}/duplicate
+   - 预置 3 个官方智囊团 seed data（选题 / 爆款拆解 / 内容打磨）
+   - 用户能创建私有智囊团
 
-## W1 整体目标（来自 ROADMAP.md）
+2. **LangGraph PostgresSaver checkpoint 接入**
+   - `langgraph-checkpoint-postgres` 已在依赖里
+   - 接入 graph.compile(checkpointer=PostgresSaver(...))
+   - 重启服务后用相同 thread_id 能续聊
 
-```
-curl -N http://localhost:8000/chat/stream -d '{"squad_id":1,"message":"你好"}'
-能持续收到 token 流，会话结束消息已写入 DB（加密），LangGraph checkpoint 表有记录。
+3. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
+   - GET /api/v1/chat/sessions（cursor 分页）
+   - GET /api/v1/chat/sessions/{id}/messages（cursor 分页）
+   - DELETE /api/v1/chat/sessions/{id}（立即逻辑删 + 30 天物理删）
+
+4. **鉴权 + LangGraph 的安全测试和集成测试**
+
+完成 1-3 后 W1 真正收尾，进入 W3 前端骨架（W2 在 ROADMAP 里是后端能力齐套，本项目把后端能力按 issue 拆细打散到 W1-W2 之间，没有清晰边界）。
+
+## W1 整体目标（来自 ROADMAP.md）—— 已达成
+
+```bash
+curl -N http://localhost:8000/api/v1/chat/stream -H 'Content-Type: application/json' \
+  -b cookies.txt -d '{"message":"你好"}'
+# 持续收到 token 流，会话结束消息已写入 DB（加密）
+# checkpoint 表暂未接（移到下一步）
 ```
 
 ## 重要的待解决项 / 隐性风险
 
-- **LangGraph 学习曲线**：下一个 issue 才能验证理解是否到位
 - **生成式 AI 备案**：V1 走灰度内测，先开发到可上线再做
 - **智囊团 prompt 调优**：W5 整周，届时启动 LangSmith eval framework
 - **三主干无强制保护**：依赖自觉走 PR 流程
 - **阿里云 RDS**：开发用 RDS（pgm-2vc10dultgzen9hkto，成都区），白名单已开
+- **pgvector 扩展尚未启用**：W2 长期记忆开始前需要在 RDS 控制台启用
+- **CI 历史污染遗留**：PR #11 当时 CI FAILURE 仍被合入，PR #19 已修。后续 PR 任何 CI failure 都不应被合并
 
 ## 上下文 / 环境状态
 
-- 工作目录：`/Users/juehu/Code/CohorsAI`（用户 `juehu`）
-- 平台：macOS 26 / Darwin 25.5，x86_64 Intel Mac
+- 工作目录：`E:\CohorsAI`（Windows 主开发机）；mac 上的 `/Users/juehu/Code/CohorsAI` 不再使用
+- 平台：Windows 11 Pro + PowerShell / Git Bash
 - 网络代理：`127.0.0.1:7897`
-- GitHub 仓库：`a1exyuan/CohorsAI`（private），SSH 已认证
-- `dev` 最新（含 bootstrap + 数据库 + 鉴权），`main` / `test` 在 `82cfda2`
+- GitHub 仓库：`a1exyuan/CohorsAI`（private），SSH 已认证（走 ssh.github.com:443 + 7897 代理，配置在 `~/.ssh/config`）
+- 数据库：阿里云 RDS Postgres 18.3（`pgm-2vc10dultgzen9hkto.pgsql.cn-chengdu.rds.aliyuncs.com`，用户 `alex`，库 `cohors_dev`）
+- `dev` 含 bootstrap + 鉴权 + LangGraph 编排，`main` / `test` 在 `82cfda2`
 - 后端工作目录：`backend/`，前端工作目录：`frontend/`
-- 数据库：阿里云 RDS PostgreSQL 18.3（`8.165.63.60`，用户 `alex`，库 `cohors_dev`）
-- `.env` 已配置：DATABASE_URL + ENCRYPTION_KEY
+- `.env` 已配置：DATABASE_URL + ENCRYPTION_KEY + SESSION_SECRET_KEY + 模型网关 keys + DeepSeek 角色模型名
+- gh CLI 走代理：`HTTPS_PROXY=http://127.0.0.1:7897` 注入
 
 ## 换电脑 / 新环境搭建步骤
 
 ```bash
-# 1. 切到开发分支
-git checkout feat/12-langgraph-chat && git pull origin feat/12-langgraph-chat
+# 1. 切到 dev
+git checkout dev && git pull
 
-# 2. 安装依赖
-cd backend && uv sync --group test --group lint
+# 2. 安装后端依赖
+cd backend && uv sync --all-groups
 
 # 3. 配置 .env（复制 .env.example 后填入真实值）
 cp .env.example .env
-# 填入：DATABASE_URL, ENCRYPTION_KEY, MODEL_GATEWAY_BASE_URL, MODEL_GATEWAY_API_KEY
-# 以及 HOST_MODEL, MEMBER_MODEL, LEADER_MODEL
+# 必填：DATABASE_URL / ENCRYPTION_KEY / SESSION_SECRET_KEY
+# 跑 LangGraph 还需要：MODEL_GATEWAY_BASE_URL / MODEL_GATEWAY_API_KEY / HOST_MODEL / MEMBER_MODEL / LEADER_MODEL
 
 # 4. 数据库迁移
 uv run alembic upgrade head
@@ -138,18 +160,19 @@ uv run alembic upgrade head
 # 5. 启动服务器
 uv run uvicorn app.main:app --port 8000
 
-# 6. 验证
-curl -s http://localhost:8000/api/v1/health
+# 6. 验证（无需鉴权）
+curl http://localhost:8000/api/v1/health
 ```
 
 ## 给下一个 Claude 会话的建议
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
 2. 所有流程文档已齐，动手前必读：BACKEND_GUIDE / API_CONTRACT / TESTING_GUIDE
-3. 下一步任务：建 LangGraph 编排 issue → 智囊团 CRUD issue
-4. 建 issue 前先建迷你 PRD（REQUIREMENT_LIFECYCLE.md §3），不要跳过
+3. 下一步任务：智囊团 CRUD 替换硬编码 → checkpoint 接入 → 会话/消息 CRUD
+4. 建 issue 前先写迷你 PRD（REQUIREMENT_LIFECYCLE.md §3），不要跳过
 5. 用户偏好：直接、简短、有判断力；先方案后动手；严格按流程
 6. 分支策略：从 `dev` 拉 `feat/<id>-xxx`，合回 `dev` 用 squash
 7. LangGraph 文档用 curl 直接拉 `.md` 后缀（langchain-community plugin 已卸载）
-8. 鉴权接口已可用，新接口可以直接用 `Depends(get_current_user)` 保护
+8. 鉴权接口已可用，新接口直接用 `Depends(get_current_user)` 保护
 9. 注意：EncryptedStr 不能用于 WHERE 查询，需要配合 hash 列（参考 email_hash 模式）
+10. 发完 PR 自己挂 Monitor 盯 CI，跑完主动报结果
