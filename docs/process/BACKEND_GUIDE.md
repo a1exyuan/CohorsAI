@@ -833,6 +833,23 @@ op.add_column("users", sa.Column("new_field", sa.String(), nullable=True))   # �
 op.alter_column("users", "field", nullable=True)                              # ✅
 ```
 
+### 9.4 alembic 输出物不进 lint
+
+`alembic/versions/*.py` 由 `script.py.mako` 模板自动生成，使用 `Union[str, ...]` 等老语法（触发 ruff UP007）；`alembic/env.py` 是 `alembic init` 的样板代码（import 排序触发 I001）。这些都是**样板代码 / 自动生成代码，不应受用户代码 lint 标准约束**。
+
+`backend/pyproject.toml` 默认配置 `[tool.ruff].extend-exclude = ["alembic"]`：
+
+```toml
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["alembic"]
+```
+
+**不要修改这条配置**。后续 `alembic revision --autogenerate` 出来的迁移文件即使含老语法，也不会触发 CI 失败。
+
+如果你的 IDE 仍报 alembic 文件警告，那是 IDE 的 ruff 集成没读 `extend-exclude`，可在 IDE 设置里同步排除 `alembic/` 目录。
+
 ---
 
 ## 10. 完整集成示例：用户注册
