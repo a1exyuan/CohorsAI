@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **CohorsAI** —— 面向小红书博主和个人用户的「AI 智囊团」群聊式对话产品。形态是用户在群聊式界面里召唤一个智囊团（3-5 个不同人设的 AI），主持人 AI 调度成员轮流发言、可调用搜索工具，团长 AI 反思并出总结卡片。
 
-当前状态：**设计完成，尚未开始编码**。仓库目前只有规划文档。
+当前状态：**W1 开发中**。脚手架、后端规范、鉴权接口（注册/登录/登出 + Cookie Session）已合并到 dev。下一步是 M1 收口——LangGraph 群聊编排 + SSE 流式接口。详见 [PROGRESS.md](./docs/status/PROGRESS.md)。
 
 ## 必读文档（按顺序）
 
@@ -50,7 +50,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 内容审核 | 阿里云内容安全 |
 | 观测 | LangSmith（开发期） + Sentry（生产期） |
 
-## 仓库结构（规划中）
+## 仓库结构
 
 ```
 CohorsAI/
@@ -60,16 +60,23 @@ CohorsAI/
 │   ├── ISSUE_TEMPLATE/
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/ci.yml
-├── backend/                     待创建（FastAPI + LangGraph）
-├── frontend/                    待创建（React + Vite）
+├── backend/                     FastAPI + LangGraph（已 bootstrap）
+│   ├── app/
+│   │   ├── auth/                注册 / 登录 / 登出
+│   │   ├── squad/               智囊团 + AgentConfig models
+│   │   ├── chat/                Session + Message models（编排逻辑待加）
+│   │   ├── admin/               AuditLog model
+│   │   ├── core/                config / crypto / exceptions / handlers / audit / deps
+│   │   ├── db/                  Base + UUIDMixin + TimestampMixin + AsyncSession
+│   │   └── routers/             health 等公共路由
+│   ├── alembic/versions/        DB 迁移
+│   └── tests/                   unit / integration / security / eval
+├── frontend/                    React + Vite（已 bootstrap，UI 待写）
 └── docs/
-    ├── product/
-    │   ├── PRD.md               产品需求文档
-    │   └── ROADMAP.md           6 周路线图
-    ├── process/
-    │   └── DEVELOPMENT_PROCESS.md  研发流程
-    ├── status/
-    │   └── PROGRESS.md          当前进度（每次会话切换前更新）
+    ├── product/                 PRD.md / ROADMAP.md
+    ├── process/                 DEVELOPMENT_PROCESS / REQUIREMENT_LIFECYCLE / API_CONTRACT / TESTING_GUIDE / BACKEND_GUIDE
+    ├── status/                  PROGRESS.md（每次会话切换前更新）
+    ├── superpowers/             specs / plans
     ├── adr/                     架构决策记录
     └── retro/                   Milestone 复盘
 ```
