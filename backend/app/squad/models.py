@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from sqlalchemy import ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.base import Base, TimestampMixin, TZDateTime, UUIDMixin
 
 
 class Squad(Base, UUIDMixin, TimestampMixin):
@@ -12,6 +14,7 @@ class Squad(Base, UUIDMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str | None] = mapped_column(default=None)
     is_preset: Mapped[bool] = mapped_column(default=False, nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime, default=None)
 
 
 class AgentConfig(Base, UUIDMixin, TimestampMixin):
@@ -24,3 +27,4 @@ class AgentConfig(Base, UUIDMixin, TimestampMixin):
     persona: Mapped[str] = mapped_column(nullable=False)
     model_alias: Mapped[str | None] = mapped_column(default=None)
     sort_order: Mapped[int] = mapped_column(default=0, nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(TZDateTime, default=None)
