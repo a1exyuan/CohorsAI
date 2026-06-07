@@ -12,6 +12,24 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: cohors_test
+          POSTGRES_USER: cohors
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://cohors:test_password@localhost:5432/cohors_test
+      ENCRYPTION_KEY: tDp2eSgYZBBXGpXcoVXxX4rQy_PqwCnKykjHWaaCY5Y=
+      SESSION_SECRET_KEY: ci-session-secret-only-for-tests
     steps:
       - uses: actions/checkout@v4
 
