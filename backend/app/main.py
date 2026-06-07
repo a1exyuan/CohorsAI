@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.handlers import register_handlers
 from app.routers import health
 from app.squad import models as _squad_models  # noqa: F401
+from app.squad.router import router as squad_router
 
 
 @asynccontextmanager
@@ -63,4 +64,5 @@ register_handlers(app)
 
 app.include_router(health.router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(squad_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
