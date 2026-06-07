@@ -267,7 +267,7 @@ Closes #15
 
 1. 在 GitHub 上把 `feat/xxx` 提 PR 到 `dev`
 2. PR 描述用模板（见 `.github/PULL_REQUEST_TEMPLATE.md`）
-3. CI 必须全绿（lint、type、test）
+3. **CI 必须全绿（lint、type、test）。CI red 不许合——这是红线，无例外。** hotfix 走 §4.5.4 独立流程，也不放过 CI red
 4. 自我 Review Checklist 走一遍
 5. **半小时冷静期** ☕
 6. Merge（squash 合并，保持 dev 历史干净）
@@ -466,6 +466,7 @@ Backlog → To Do（本周做）→ In Progress（正在做）→ Done
 | 没节奏感，做着做着就丧 | **每周一定休一天**，强制留出抽离思考的时间 |
 | 关键决策口述带过，3 个月后忘了为啥这么做 | **写 ADR**（5 分钟的事，几个月后救命） |
 | 灰度上线后不收反馈 | **每天看一次内测群** + **每周整理一次反馈** |
+| **CI red 留给"以后再说"** | **CI red 当场修，不留后患——一次合错就污染整条 dev** |
 
 ---
 

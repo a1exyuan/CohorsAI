@@ -619,6 +619,11 @@ def run_squad_eval(dataset_name: str, prompt_version: str):
 
 所有卡点在 `.github/workflows/ci.yml` 里配置，任一失败则 PR 不能合入。
 
+> **硬约束（DEVELOPMENT_PROCESS §4.5.1 第 3 步）**：
+> - 任何 PR backend job 必须含 `services.postgres`（pgvector/pgvector:pg17）。conftest 在 import 阶段就触发 DB 连接，缺了 services 所有测试一律 ERROR
+> - env 必须注入 `DATABASE_URL` / `ENCRYPTION_KEY` / `SESSION_SECRET_KEY`，不允许靠 Settings 默认值跑（默认值是占位符，会让加密路径在运行时崩）
+> - **CI red 一律不许合**——hotfix 也不放过
+
 ### 5.1 完整 CI 流程
 
 ```yaml
