@@ -167,6 +167,15 @@ uv run uvicorn app.main:app --port 8000
 curl http://localhost:8000/api/v1/health
 ```
 
+## 测试 DB 隔离
+
+测试期间必须用 `cohors_test` 库，不能碰 `cohors_dev`（曾发生 conftest `drop_all` 把开发库清空的事故，issue #29）。
+
+- conftest 自动把 `.env` 里的 `DATABASE_URL` 中的 `cohors_dev` 替换为 `cohors_test`
+- 也可显式设置 `TEST_DATABASE_URL` 环境变量覆盖
+- 防御 assert：连接的库名不含 `cohors_test` / `localhost` 时直接拒绝跑测试
+- RDS 上的 `cohors_test` 库已建（首次跑 pytest 会自动 create_all 建业务表）
+
 ## 给下一个 Claude 会话的建议
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
