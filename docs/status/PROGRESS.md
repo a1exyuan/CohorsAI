@@ -74,6 +74,19 @@ LangGraph 群聊编排 + SSE 流式推送已合并到 dev。`POST /api/v1/chat/s
 - ✅ **Issue #18：CI 阻塞修复 PR #19 已合**
   - ruff `extend-exclude=["alembic"]`（alembic 自动生成代码不进 lint）
   - ci.yml 加 services.postgres（pgvector/pgvector:pg17）+ env 注入
+- ✅ **Issue #24：智囊团 CRUD PR #26 已合**
+  - 6 个 endpoint：list / get / create / patch / delete / duplicate（API_CONTRACT §13.2）
+  - PATCH 全量替换 agent_configs（老的软删）
+  - 软删（deleted_at），保护 sessions/messages 历史外键引用
+  - 3 个预置 squad seed（选题 / 爆款拆解 / 内容打磨，UUID 固定 `a0000...001/002/003`）
+  - 14 个 agent_configs（每团 4-5 agents）
+- ✅ **Issue #25：lifespan + Windows event loop PR #28 已合**
+  - 修 PR #13 的 `AsyncPostgresSaver.from_conn_string` 用法错（应当 `async with`）
+  - 新增 `backend/run_dev.py`：Windows 本机用 SelectorEventLoop 启动（绕开 ProactorEventLoop 与 psycopg async 不兼容）
+- ✅ **Issue #29：测试 DB 隔离 PR #30 已合（同时关闭 #27）**
+  - conftest 自动把 `cohors_dev` 替换为 `cohors_test`，避免 `drop_all` 清开发库
+  - 防御 assert：连非测试库时拒绝运行
+  - RDS 上手动建了 `cohors_test`
 
 ## 进行中
 
@@ -90,15 +103,14 @@ LangGraph 群聊编排 + SSE 流式推送已合并到 dev。`POST /api/v1/chat/s
 
 **接下来要做的 issues（按优先级）：**
 
-1. **智囊团 CRUD + 预置数据**（替换 chat/router.py 里的 HARDCODED_SQUAD_ID）
-   - POST/GET/PATCH/DELETE /api/v1/squads
-   - POST /api/v1/squads/{id}/duplicate
-   - 预置 3 个官方智囊团 seed data（选题 / 爆款拆解 / 内容打磨）
-   - 用户能创建私有智囊团
+1. **chat 改造为动态 squad**（PR B，issue 待建）
+   - 删 `chat/router.py` 的 `HARDCODED_SQUAD_ID` + `_ensure_hardcoded_squad`
+   - 从请求体取 `squad_id` 后查 DB
+   - `chat/engine/graph.py` 不再读 `SQUAD_CONFIG`，改成参数注入 agents
 
 2. **LangGraph PostgresSaver checkpoint 接入**
-   - `langgraph-checkpoint-postgres` 已在依赖里
-   - 接入 graph.compile(checkpointer=PostgresSaver(...))
+   - `langgraph-checkpoint-postgres` 已在依赖里且 lifespan 中已 setup
+   - 实际接入 `graph.compile(checkpointer=app.state.checkpointer)`
    - 重启服务后用相同 thread_id 能续聊
 
 3. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
@@ -126,7 +138,6 @@ curl -N http://localhost:8000/api/v1/chat/stream -H 'Content-Type: application/j
 - **三主干无强制保护**：依赖自觉走 PR 流程
 - **阿里云 RDS**：开发用 RDS（pgm-2vc10dultgzen9hkto，成都区），白名单已开
 - **pgvector 扩展尚未启用**：W2 长期记忆开始前需要在 RDS 控制台启用
-- **CI 历史污染遗留**：PR #11 当时 CI FAILURE 仍被合入，PR #19 已修。后续 PR 任何 CI failure 都不应被合并
 
 ## 上下文 / 环境状态
 
