@@ -160,6 +160,9 @@ uv run alembic upgrade head
 # 5. 启动服务器
 uv run uvicorn app.main:app --port 8000
 
+# Windows 必须用 run_dev.py（psycopg async 不兼容 ProactorEventLoop）：
+# uv run python run_dev.py
+
 # 6. 验证（无需鉴权）
 curl http://localhost:8000/api/v1/health
 ```
