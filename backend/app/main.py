@@ -1,6 +1,6 @@
 import uuid
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,14 +22,15 @@ from app.squad.router import router as squad_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    # 将 asyncpg DSN 转成 psycopg 格式（langgraph-checkpoint-postgres 用 psycopg）
-    db_url = settings.database_url.replace("+asyncpg", "").replace(
-        "postgresql://", "postgresql+psycopg://"
-    )
-    checkpointer = AsyncPostgresSaver.from_conn_string(db_url)
-    await checkpointer.setup()  # type: ignore[attr-defined]
-    app.state.checkpointer = checkpointer
-    yield
+    # AsyncPostgresSaver.from_conn_string 是 async context manager，
+    # 用 AsyncExitStack 让 connection 活到 app 关闭。
+    # conn_string 是 psycopg 直连字符串，剥掉 SQLAlchemy 的 +asyncpg 后缀。
+    db_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
+    async with AsyncExitStack() as stack:
+        checkpointer = await stack.enter_async_context(AsyncPostgresSaver.from_conn_string(db_url))
+        await checkpointer.setup()
+        app.state.checkpointer = checkpointer
+        yield
 
 
 app = FastAPI(
