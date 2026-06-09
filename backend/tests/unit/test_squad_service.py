@@ -43,10 +43,19 @@ def test_cursor_roundtrip() -> None:
     from datetime import UTC, datetime
 
     now = datetime.now(UTC)
-    cursor = service._encode_cursor(now, "abc-123")
-    decoded_at, decoded_id = service._decode_cursor(cursor)
+    cursor = service._encode_cursor(True, now, "abc-123")
+    decoded_preset, decoded_at, decoded_id = service._decode_cursor(cursor)
+    assert decoded_preset is True
     assert decoded_id == "abc-123"
     assert abs((decoded_at - now).total_seconds()) < 1
+
+
+def test_cursor_roundtrip_private() -> None:
+    from datetime import UTC, datetime
+
+    cursor = service._encode_cursor(False, datetime.now(UTC), "xyz")
+    decoded_preset, _, _ = service._decode_cursor(cursor)
+    assert decoded_preset is False
 
 
 def test_create_request_min_agents() -> None:

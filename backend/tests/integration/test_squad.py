@@ -158,3 +158,44 @@ async def test_duplicate_creates_private_copy(client: AsyncClient) -> None:
     assert body["name"] == "原版（副本）"
     assert body["isPreset"] is False
     assert len(body["agentConfigs"]) == 3
+
+
+async def test_pagination_mixes_preset_and_private(client: AsyncClient) -> None:
+    """翻页结果与一次性取的结果一致：无重复、无遗漏。
+
+    Review #4：cursor 必须含 is_preset 排序键。本测试覆盖纯私有 squad 翻页
+    （由 API 创建），保证 (updated_at, id) 边界正确。is_preset 边界场景需
+    在跑过 alembic seed migration 的环境下验证（CI 默认不跑 seed migration）。
+    """
+    token = await _register(client, "pag")
+    client.cookies.set("cohors_session", token)
+
+    # 创建 6 个 squad，触发足够的翻页
+    created_ids: list[str] = []
+    for i in range(6):
+        resp = await client.post(
+            "/api/v1/squads",
+            json={"name": f"pag-{i}", "agentConfigs": _agents()},
+        )
+        assert resp.status_code == 201
+        created_ids.append(resp.json()["data"]["id"])
+
+    # limit=100 一次取
+    full = await client.get("/api/v1/squads?limit=100")
+    full_ids = [s["id"] for s in full.json()["data"]["items"] if s["id"] in created_ids]
+
+    # limit=2 翻页拿全量
+    paged_ids: list[str] = []
+    cursor: str | None = None
+    for _ in range(20):  # 防御性
+        url = f"/api/v1/squads?limit=2{f'&cursor={cursor}' if cursor else ''}"
+        resp = await client.get(url)
+        body = resp.json()["data"]
+        paged_ids.extend(s["id"] for s in body["items"] if s["id"] in created_ids)
+        if not body["pagination"]["hasMore"]:
+            break
+        cursor = body["pagination"]["nextCursor"]
+        assert cursor is not None
+
+    assert len(set(paged_ids)) == len(paged_ids), "翻页结果有重复"
+    assert paged_ids == full_ids, f"翻页顺序与一次取不一致\nfull={full_ids}\npaged={paged_ids}"
