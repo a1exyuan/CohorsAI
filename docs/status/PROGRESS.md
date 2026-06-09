@@ -9,9 +9,9 @@
 
 **当前处于：W1 收尾（M1 后端 MVP 已达成最小可验收形态）**
 
-LangGraph 群聊编排 + SSE 流式推送已合并到 dev。`POST /api/v1/chat/stream` 能跑通三 agent 群聊（主持人 + 数据分析师 + 创意总监 + 团长），消息持久化到加密的 `messages` 表，DeepSeek 三模型分别承担 host/member/leader 角色。
+LangGraph 群聊编排 + SSE 流式推送 + 智囊团 CRUD 已合并到 dev。`POST /api/v1/chat/stream` 能跑通三 agent 群聊（主持人 + 数据分析师 + 创意总监 + 团长），消息持久化到加密的 `messages` 表，DeepSeek 三模型分别承担 host/member/leader 角色。
 
-剩余 M1 收口动作：智囊团 CRUD（替换硬编码）、LangGraph PostgresSaver checkpoint 接入、鉴权接口的集成测试和安全测试。
+剩余 M1 收口动作：PR B（chat 改造为动态 squad）、LangGraph PostgresSaver checkpoint 接入、会话+消息 CRUD、鉴权接口的集成测试和安全测试。
 
 ## 已完成
 
@@ -191,7 +191,7 @@ curl http://localhost:8000/api/v1/health
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
 2. 所有流程文档已齐，动手前必读：BACKEND_GUIDE / API_CONTRACT / TESTING_GUIDE
-3. 下一步任务：智囊团 CRUD 替换硬编码 → checkpoint 接入 → 会话/消息 CRUD
+3. 下一步任务：PR B（chat 改造为动态 squad）→ checkpoint 接入 → 会话/消息 CRUD
 4. 建 issue 前先写迷你 PRD（REQUIREMENT_LIFECYCLE.md §3），不要跳过
 5. 用户偏好：直接、简短、有判断力；先方案后动手；严格按流程
 6. 分支策略：从 `dev` 拉 `feat/<id>-xxx`，合回 `dev` 用 squash
