@@ -123,6 +123,18 @@ async def get_squad(
     return squad
 
 
+async def get_squad_with_agents(
+    db: AsyncSession,
+    *,
+    squad_id: str,
+    user_id: str,
+) -> tuple[Squad, list[AgentConfig]]:
+    """一次返回 squad + 已排序的 active agent_configs，用于 chat 编排。"""
+    squad = await get_squad(db, squad_id=squad_id, user_id=user_id)
+    agents = await list_agent_configs(db, squad_id=squad.id)
+    return squad, agents
+
+
 async def list_agent_configs(
     db: AsyncSession,
     *,
