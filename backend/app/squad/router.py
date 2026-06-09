@@ -2,11 +2,12 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
 from app.core.deps import get_current_user, get_db
+from app.core.responses import success_response
 from app.squad import service
 from app.squad.schemas import (
     AgentConfigOut,
@@ -41,6 +42,7 @@ def _squad_to_out(squad: object, agent_configs: list[Any]) -> dict[str, Any]:
     description="返回当前用户能看到的智囊团（自己创建的 + 官方预置），cursor 分页。",
 )
 async def list_squads(
+    request: Request,
     cursor: str | None = Query(default=None, description="上次响应的 nextCursor"),
     limit: int = Query(default=20, ge=1, le=100),
     current_user: User = Depends(get_current_user),
@@ -49,8 +51,9 @@ async def list_squads(
     items, next_cursor, has_more = await service.list_squads(
         db, user_id=current_user.id, cursor=cursor, limit=limit
     )
-    return {
-        "data": {
+    return success_response(
+        request,
+        {
             "items": [
                 SquadOutSummary(
                     id=row["id"],
@@ -71,8 +74,7 @@ async def list_squads(
                 "limit": limit,
             },
         },
-        "meta": {},
-    }
+    )
 
 
 @router.get(
@@ -83,12 +85,13 @@ async def list_squads(
 )
 async def get_squad(
     squad_id: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     squad = await service.get_squad(db, squad_id=squad_id, user_id=current_user.id)
     agents = await service.list_agent_configs(db, squad_id=squad.id)
-    return {"data": _squad_to_out(squad, agents), "meta": {}}
+    return success_response(request, _squad_to_out(squad, agents))
 
 
 @router.post(
@@ -99,12 +102,13 @@ async def get_squad(
 )
 async def create_squad(
     body: CreateSquadRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     squad = await service.create_squad(db, user=current_user, payload=body)
     agents = await service.list_agent_configs(db, squad_id=squad.id)
-    return {"data": _squad_to_out(squad, agents), "meta": {}}
+    return success_response(request, _squad_to_out(squad, agents))
 
 
 @router.patch(
@@ -116,12 +120,13 @@ async def create_squad(
 async def update_squad(
     squad_id: str,
     body: UpdateSquadRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     squad = await service.update_squad(db, squad_id=squad_id, user=current_user, payload=body)
     agents = await service.list_agent_configs(db, squad_id=squad.id)
-    return {"data": _squad_to_out(squad, agents), "meta": {}}
+    return success_response(request, _squad_to_out(squad, agents))
 
 
 @router.delete(
@@ -132,11 +137,12 @@ async def update_squad(
 )
 async def delete_squad(
     squad_id: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     await service.delete_squad(db, squad_id=squad_id, user=current_user)
-    return {"data": None, "meta": {}}
+    return success_response(request, None)
 
 
 @router.post(
@@ -148,9 +154,10 @@ async def delete_squad(
 )
 async def duplicate_squad(
     squad_id: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     new_squad = await service.duplicate_squad(db, squad_id=squad_id, user=current_user)
     agents = await service.list_agent_configs(db, squad_id=new_squad.id)
-    return {"data": _squad_to_out(new_squad, agents), "meta": {}}
+    return success_response(request, _squad_to_out(new_squad, agents))

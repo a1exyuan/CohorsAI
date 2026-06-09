@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import service
@@ -8,6 +8,7 @@ from app.auth.models import User
 from app.auth.schemas import LoginRequest, RegisterRequest, UserOut
 from app.core.config import settings
 from app.core.deps import get_current_user, get_db
+from app.core.responses import success_response
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -43,6 +44,7 @@ def _clear_session_cookie(response: Response) -> None:
 )
 async def register(
     body: RegisterRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -50,10 +52,7 @@ async def register(
         db, email=body.email, password=body.password, nickname=body.nickname
     )
     _set_session_cookie(response, token)
-    return {
-        "data": {"user": UserOut.from_user(user).model_dump(by_alias=True)},
-        "meta": {},
-    }
+    return success_response(request, {"user": UserOut.from_user(user).model_dump(by_alias=True)})
 
 
 @router.post(
@@ -64,15 +63,13 @@ async def register(
 )
 async def login(
     body: LoginRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     user, token = await service.login_user(db, email=body.email, password=body.password)
     _set_session_cookie(response, token)
-    return {
-        "data": {"user": UserOut.from_user(user).model_dump(by_alias=True)},
-        "meta": {},
-    }
+    return success_response(request, {"user": UserOut.from_user(user).model_dump(by_alias=True)})
 
 
 @router.post(
@@ -82,6 +79,7 @@ async def login(
     responses={401: {"description": "未登录"}},
 )
 async def logout(
+    request: Request,
     response: Response,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -90,7 +88,4 @@ async def logout(
     if cohors_session:
         await service.logout_user(db, user=current_user, token=cohors_session)
     _clear_session_cookie(response)
-    return {
-        "data": None,
-        "meta": {},
-    }
+    return success_response(request, None)
