@@ -8,7 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "CONTEXT=$(printf '请静默读取以下文档，然后用中文给出简短开场白，包含：1) 当前项目状态一句话总结；2) 根据 PROGRESS.md 的进行中和下一步，给出 2-3 条今天可以做的具体任务建议。\\n\\n--- CLAUDE.md ---\\n%s\\n\\n--- PROGRESS.md ---\\n%s' \"$(cat ./CLAUDE.md)\" \"$(cat ./docs/status/PROGRESS.md)\"); jq -n --arg ctx \"$CONTEXT\" '{hookSpecificOutput:{hookEventName:\"SessionStart\",additionalContext:$ctx}}'",
+            "command": "printf '请静默读取以下文档，然后用中文给出简短开场白，包含：1) 当前项目状态一句话总结；2) 根据 PROGRESS.md 的进行中和下一步，给出 2-3 条今天可以做的具体任务建议。\\n\\n--- CLAUDE.md ---\\n%s\\n\\n--- PROGRESS.md ---\\n%s' \"$(cat ./CLAUDE.md)\" \"$(cat ./docs/status/PROGRESS.md)\" | python -c \"import json,sys;print(json.dumps({'hookSpecificOutput':{'hookEventName':'SessionStart','additionalContext':sys.stdin.read()}}))\"",
             "timeout": 10
           }
         ]
