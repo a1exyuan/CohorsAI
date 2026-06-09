@@ -1,4 +1,7 @@
-"""LangGraph StateGraph 定义：群聊编排核心。"""
+"""LangGraph StateGraph 定义：群聊编排核心。
+
+所有节点从 ChatState["squad_context"] 取 SquadContext，不再读模块全局。
+"""
 
 import json
 from typing import Annotated, Any
@@ -9,7 +12,7 @@ from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
 
-from app.chat.engine import SQUAD_CONFIG
+from app.chat.engine import AgentSpec, SquadContext
 from app.core.config import settings
 
 MAX_TURNS = 10
@@ -19,12 +22,7 @@ class ChatState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
     next_agent: str
     turn_count: int
-
-
-class SSEEvent:
-    def __init__(self, event: str, data: dict[str, Any]):
-        self.event = event
-        self.data = data
+    squad_context: SquadContext
 
 
 def _get_model(role: str) -> ChatOpenAI:
@@ -39,17 +37,6 @@ def _get_model(role: str) -> ChatOpenAI:
         api_key=settings.model_gateway_api_key,  # type: ignore[arg-type]
         streaming=True,
     )
-
-
-def _get_agent_config(agent_id: str) -> dict[str, Any]:
-    for agent in SQUAD_CONFIG["agents"]:
-        if agent["id"] == agent_id:
-            return dict(agent)
-    raise ValueError(f"Unknown agent: {agent_id}")
-
-
-def _build_member_ids() -> list[str]:
-    return [a["id"] for a in SQUAD_CONFIG["agents"] if a["role"] == "member"]
 
 
 HOST_ROUTER_SYSTEM = """你是群聊讨论的主持人。根据当前对话上下文，输出一个 JSON 决策。
@@ -69,8 +56,13 @@ HOST_ROUTER_SYSTEM = """你是群聊讨论的主持人。根据当前对话上�
 
 
 async def host_router(state: ChatState) -> dict[str, Any]:
-    members = _build_member_ids()
-    system_prompt = HOST_ROUTER_SYSTEM.format(members=", ".join(members))
+    ctx = state["squad_context"]
+    member_ids = [m.id for m in ctx.members]
+    if not member_ids:
+        # 没成员就直接让团长总结
+        return {"next_agent": "__summarize__", "turn_count": state["turn_count"] + 1}
+
+    system_prompt = HOST_ROUTER_SYSTEM.format(members=", ".join(member_ids))
 
     model = _get_model("host")
     messages: list[BaseMessage] = [SystemMessage(content=system_prompt)] + state["messages"]
@@ -91,14 +83,15 @@ async def host_router(state: ChatState) -> dict[str, Any]:
     action = decision.get("action", "summarize")
 
     if action == "assign":
-        agent_id = decision.get("agent", members[0])
-        if agent_id not in members:
-            agent_id = members[0]
+        agent_id = decision.get("agent", member_ids[0])
+        if agent_id not in member_ids:
+            agent_id = member_ids[0]
         return {"next_agent": agent_id, "turn_count": state["turn_count"] + 1}
     elif action == "ask_user":
         question = decision.get("question", "能再详细说说吗？")
+        host_name = ctx.host.name if ctx.agents else "主持人"
         return {
-            "messages": [AIMessage(content=question, name="主持人")],
+            "messages": [AIMessage(content=question, name=host_name)],
             "next_agent": "__ask_user__",
             "turn_count": state["turn_count"] + 1,
         }
@@ -107,11 +100,15 @@ async def host_router(state: ChatState) -> dict[str, Any]:
 
 
 async def member_speak(state: ChatState) -> dict[str, Any]:
+    ctx = state["squad_context"]
     agent_id = state["next_agent"]
-    agent_config = _get_agent_config(agent_id)
+    agent: AgentSpec | None = ctx.find(agent_id)
+    if agent is None:
+        # 安全兜底：未知 agent_id 跳过
+        return {"messages": []}
 
     system_prompt = (
-        f"你是「{agent_config['name']}」。{agent_config['persona']}\n\n"
+        f"你是「{agent.name}」。{agent.persona}\n\n"
         "请基于前面的对话上下文发表你的观点。可以引用或回应其他成员的发言。"
     )
 
@@ -121,15 +118,16 @@ async def member_speak(state: ChatState) -> dict[str, Any]:
     response = await model.ainvoke(messages)
 
     return {
-        "messages": [AIMessage(content=response.content, name=agent_config["name"])],
+        "messages": [AIMessage(content=response.content, name=agent.name)],
     }
 
 
 async def leader_summarize(state: ChatState) -> dict[str, Any]:
-    leader_config = _get_agent_config("leader")
+    ctx = state["squad_context"]
+    leader = ctx.leader
 
     system_prompt = (
-        f"你是「{leader_config['name']}」。{leader_config['persona']}\n\n"
+        f"你是「{leader.name}」。{leader.persona}\n\n"
         "现在讨论已经结束，请对以上所有成员的发言进行反思和总结。"
     )
 
@@ -139,7 +137,7 @@ async def leader_summarize(state: ChatState) -> dict[str, Any]:
     response = await model.ainvoke(messages)
 
     return {
-        "messages": [AIMessage(content=response.content, name=leader_config["name"])],
+        "messages": [AIMessage(content=response.content, name=leader.name)],
     }
 
 
