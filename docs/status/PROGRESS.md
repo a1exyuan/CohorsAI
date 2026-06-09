@@ -1,17 +1,17 @@
 # 当前进度
 
 > 每次会话切换前更新此文档。新会话从这里读起，能无缝接着干。
-> 最后更新：2026-06-08
+> 最后更新：2026-06-10
 
 ---
 
 ## 整体阶段
 
-**当前处于：W1 收尾（M1 后端 MVP 已达成最小可验收形态）**
+**当前处于：W1 收口完成（M1 后端 MVP 真正达成）**
 
-LangGraph 群聊编排 + SSE 流式推送 + 智囊团 CRUD 已合并到 dev。`POST /api/v1/chat/stream` 能跑通三 agent 群聊（主持人 + 数据分析师 + 创意总监 + 团长），消息持久化到加密的 `messages` 表，DeepSeek 三模型分别承担 host/member/leader 角色。
+LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走鉴权 + squad 校验 + session 校验 + 加密落库 + SSE 流式。Engine 完全参数化（不再读硬编码 SQUAD_CONFIG），每个用户能用自己的 squad 跑群聊。
 
-剩余 M1 收口动作：PR B（chat 改造为动态 squad）、LangGraph PostgresSaver checkpoint 接入、会话+消息 CRUD、鉴权接口的集成测试和安全测试。
+剩余 M1 收口动作（**全是非阻塞 backlog，可以放 W2/W3**）：LangGraph PostgresSaver 实际续聊验证、会话+消息 CRUD、联网搜索 + 团长反思（PRD §3.1 / §4.3 写明的 W2 能力）、chat 安全测试。
 
 ## 已完成
 
@@ -87,6 +87,24 @@ LangGraph 群聊编排 + SSE 流式推送 + 智囊团 CRUD 已合并到 dev。`P
   - conftest 自动把 `cohors_dev` 替换为 `cohors_test`，避免 `drop_all` 清开发库
   - 防御 assert：连非测试库时拒绝运行
   - RDS 上手动建了 `cohors_test`
+- ✅ **Issue #35：RequestValidationError handler PR #36 已合（review #3）**
+  - FastAPI 请求体 / query 校验失败统一走 `{error, meta}` 格式 + fieldErrors
+  - 4 个集成测试覆盖空 body / 缺字段 / 非法格式 / 字段名前缀清理
+- ✅ **Issue #37：响应 requestId 一致性 PR #38 已合（review #5+#6）**
+  - 加 `app/core/responses.py` 的 `success_response` helper，自动注入 meta.requestId
+  - health/auth/squad 全部端点统一注入
+  - 集成测试断言 `body.meta.requestId == X-Request-Id header`
+- ✅ **Issue #39：squad cursor 排序键 PR #40 已合（review #4）**
+  - cursor 编码加 `is_preset` 字段，分段比较防止漏数据
+  - 集成测试覆盖 6 个 squad limit=2 翻页与 limit=100 一次取一致
+- ✅ **Issue #41：chat 改造为动态 squad PR #42 已合（M1 真正核心收口，review #1+#2）**
+  - 删 HARDCODED_SQUAD_ID + _ensure_hardcoded_squad
+  - engine 完全参数化：SquadContext + AgentSpec dataclass，节点从 ChatState 取 ctx
+  - 鉴权改 `Depends(get_current_user)`，squad 校验走 service.get_squad_with_agents
+  - session 校验归属 / deleted_at / 与 squad_id 一致性（不一致返回 409 CONFLICT_SESSION_SQUAD_MISMATCH）
+  - StreamingResponse 前显式 db.commit() 确保 session 落库
+  - messages.agent_config_id 现在能 join 到具体 agent
+  - 7 个集成测试覆盖鉴权 / 跨用户 squad+session / mismatch / happy path（fake LLM）
 
 ## 进行中
 
@@ -99,28 +117,29 @@ LangGraph 群聊编排 + SSE 流式推送 + 智囊团 CRUD 已合并到 dev。`P
 - ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
 - ⏳ LangGraph PostgresSaver checkpoint 接入（PR #13 内仅做了消息持久化，没接 checkpoint）
 
-## 下一步（M1 完整收口 → M3 前端骨架）
+## 下一步（W2 后端能力齐套）
 
-**接下来要做的 issues（按优先级）：**
+**接下来要做的 issues（按优先级，全是非阻塞）：**
 
-1. **chat 改造为动态 squad**（PR B，issue 待建）
-   - 删 `chat/router.py` 的 `HARDCODED_SQUAD_ID` + `_ensure_hardcoded_squad`
-   - 从请求体取 `squad_id` 后查 DB
-   - `chat/engine/graph.py` 不再读 `SQUAD_CONFIG`，改成参数注入 agents
+1. **LangGraph PostgresSaver checkpoint 续聊验证**
+   - lifespan 已 setup checkpoint，graph.compile 已传入
+   - 待跑端到端：重启服务后用相同 thread_id (= session_id) 续聊
+   - 集成测试覆盖
 
-2. **LangGraph PostgresSaver checkpoint 接入**
-   - `langgraph-checkpoint-postgres` 已在依赖里且 lifespan 中已 setup
-   - 实际接入 `graph.compile(checkpointer=app.state.checkpointer)`
-   - 重启服务后用相同 thread_id 能续聊
-
-3. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
+2. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
    - GET /api/v1/chat/sessions（cursor 分页）
    - GET /api/v1/chat/sessions/{id}/messages（cursor 分页）
    - DELETE /api/v1/chat/sessions/{id}（立即逻辑删 + 30 天物理删）
 
-4. **鉴权 + LangGraph 的安全测试和集成测试**
+3. **联网搜索 + 团长反思**（PRD §3.1 / §4.3 写明的 W2 能力）
+   - Tavily 工具节点
+   - 主持人决策可路由到搜索 node
+   - 团长 reflexion：审视成员发言找矛盾 + 去重再总结
+   - 这一步会让编排从"主持人调度型多 agent"升级到含 ReAct 能力
 
-完成 1-3 后 W1 真正收尾，进入 W3 前端骨架（W2 在 ROADMAP 里是后端能力齐套，本项目把后端能力按 issue 拆细打散到 W1-W2 之间，没有清晰边界）。
+4. **chat 安全测试 + 鉴权安全测试**（TESTING_GUIDE §1.8 标准）
+
+5. **W3 起前端骨架**（M3）：群聊 UI + SSE 客户端
 
 ## W1 整体目标（来自 ROADMAP.md）—— 已达成
 
@@ -138,6 +157,7 @@ curl -N http://localhost:8000/api/v1/chat/stream -H 'Content-Type: application/j
 - **三主干无强制保护**：依赖自觉走 PR 流程
 - **阿里云 RDS**：开发用 RDS（pgm-2vc10dultgzen9hkto，成都区），白名单已开
 - **pgvector 扩展尚未启用**：W2 长期记忆开始前需要在 RDS 控制台启用
+- **当前编排范式不是 ReAct**：每个 agent 是 single-shot 调用（host_router / member_speak / leader_summarize 都是 `await model.ainvoke()` 一次），主持人只做 JSON 决策路由。PRD §3.1 写的"成员可调用搜索工具"和 §4.3 的"团长反思"在 W2 通过工具节点 + reflexion 接入，**不是当前 graph 的能力**
 
 ## 上下文 / 环境状态
 
@@ -191,7 +211,7 @@ curl http://localhost:8000/api/v1/health
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
 2. 所有流程文档已齐，动手前必读：BACKEND_GUIDE / API_CONTRACT / TESTING_GUIDE
-3. 下一步任务：PR B（chat 改造为动态 squad）→ checkpoint 接入 → 会话/消息 CRUD
+3. 下一步任务：checkpoint 续聊验证 → 会话/消息 CRUD → 联网搜索 + 反思（W2）
 4. 建 issue 前先写迷你 PRD（REQUIREMENT_LIFECYCLE.md §3），不要跳过
 5. 用户偏好：直接、简短、有判断力；先方案后动手；严格按流程
 6. 分支策略：从 `dev` 拉 `feat/<id>-xxx`，合回 `dev` 用 squash
@@ -199,3 +219,4 @@ curl http://localhost:8000/api/v1/health
 8. 鉴权接口已可用，新接口直接用 `Depends(get_current_user)` 保护
 9. 注意：EncryptedStr 不能用于 WHERE 查询，需要配合 hash 列（参考 email_hash 模式）
 10. 发完 PR 自己挂 Monitor 盯 CI，跑完主动报结果
+11. **当前编排是主持人调度型多 agent，每个 agent 内部是 single-shot；ReAct / 工具调用 / 团长反思 是 W2 范围**——不要在 W1 范围内"修复" PRD §3.1 的搜索功能
