@@ -22,14 +22,20 @@ DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 
 
-def _encode_cursor(updated_at: datetime, squad_id: str) -> str:
-    payload = json.dumps({"updatedAt": updated_at.isoformat(), "id": squad_id})
+def _encode_cursor(is_preset: bool, updated_at: datetime, squad_id: str) -> str:
+    payload = json.dumps(
+        {"isPreset": is_preset, "updatedAt": updated_at.isoformat(), "id": squad_id}
+    )
     return urlsafe_b64encode(payload.encode()).decode()
 
 
-def _decode_cursor(cursor: str) -> tuple[datetime, str]:
+def _decode_cursor(cursor: str) -> tuple[bool, datetime, str]:
     payload = json.loads(urlsafe_b64decode(cursor.encode()).decode())
-    return datetime.fromisoformat(payload["updatedAt"]), payload["id"]
+    return (
+        bool(payload["isPreset"]),
+        datetime.fromisoformat(payload["updatedAt"]),
+        payload["id"],
+    )
 
 
 def _validate_agent_configs(agent_configs: list[AgentConfigIn]) -> None:
@@ -75,11 +81,19 @@ async def list_squads(
     )
 
     if cursor:
-        cursor_updated_at, cursor_id = _decode_cursor(cursor)
-        base_query = base_query.where(
+        cursor_is_preset, cursor_updated_at, cursor_id = _decode_cursor(cursor)
+        # 排序键 (is_preset DESC, updated_at DESC, id DESC) 字典序"在 cursor 之后"
+        same_section = (Squad.is_preset.is_(cursor_is_preset)) & (
             (Squad.updated_at < cursor_updated_at)
             | ((Squad.updated_at == cursor_updated_at) & (Squad.id < cursor_id))
         )
+        if cursor_is_preset:
+            # cursor 在 preset 段：next 可能还在 preset 段（同段内更后位置），
+            # 或已进 private 段（is_preset=False 全部）
+            base_query = base_query.where(same_section | Squad.is_preset.is_(False))
+        else:
+            # cursor 已在 private 段：next 只能是同段更后位置
+            base_query = base_query.where(same_section)
 
     rows = (await db.execute(base_query)).all()
     has_more = len(rows) > limit
@@ -88,7 +102,7 @@ async def list_squads(
     next_cursor = None
     if has_more and items:
         last = items[-1]
-        next_cursor = _encode_cursor(last.updated_at, last.id)
+        next_cursor = _encode_cursor(last.is_preset, last.updated_at, last.id)
 
     return [dict(row._mapping) for row in items], next_cursor, has_more
 
