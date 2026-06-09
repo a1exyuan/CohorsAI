@@ -73,7 +73,8 @@ CohorsAI/
 │   │   ├── db/                  Base + UUIDMixin + TimestampMixin + AsyncSession
 │   │   └── routers/             health 等公共路由
 │   ├── alembic/versions/        DB 迁移
-│   └── tests/                   unit / integration / security / eval
+│   ├── tests/                   unit / integration / security / eval
+│   └── run_dev.py               Windows 本机启动脚本（解 psycopg + ProactorEventLoop 兼容）
 ├── frontend/                    React + Vite（已 bootstrap，UI 待写）
 └── docs/
     ├── product/                 PRD.md / ROADMAP.md
