@@ -113,6 +113,10 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
   - 补充 tests/integration/test_auth.py（10 测试：注册/登录/登出/鉴权 happy path + 边界）
   - 补充 tests/security/test_auth_security.py（6 测试：token 篡改/跨用户/加密字段验证）
   - 测试总数：41→57，全部通过
+- ✅ **Issue #52：LangGraph checkpoint 续聊验证 PR #53 已合**
+  - 3 个集成测试：首次对话完成、同 session 续聊成功、不同 session 隔离
+  - 验证 thread_id = session_id 绑定正确
+  - 测试总数：57→60，全部通过
 
 ## 进行中
 
@@ -123,18 +127,13 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
 ### 待补充
 - ✅ 鉴权接口的集成测试和安全测试（TESTING_GUIDE §1.8 标准）——已完成
 - ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
-- ⏳ LangGraph PostgresSaver checkpoint 接入（PR #13 内仅做了消息持久化，没接 checkpoint）
+- ✅ LangGraph PostgresSaver checkpoint 续聊验证——已完成
 
 ## 下一步（W2 后端能力齐套）
 
 **接下来要做的 issues（按优先级，全是非阻塞）：**
 
-1. **LangGraph PostgresSaver checkpoint 续聊验证**
-   - lifespan 已 setup checkpoint，graph.compile 已传入
-   - 待跑端到端：重启服务后用相同 thread_id (= session_id) 续聊
-   - 集成测试覆盖
-
-2. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
+1. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
    - GET /api/v1/chat/sessions（cursor 分页）
    - GET /api/v1/chat/sessions/{id}/messages（cursor 分页）
    - DELETE /api/v1/chat/sessions/{id}（立即逻辑删 + 30 天物理删）
