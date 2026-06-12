@@ -22,7 +22,7 @@
 | 鉴权 | Web Cookie（`cohors_session`）/ SDK `Bearer <token>` 双轨 |
 | 幂等键 | 写操作必传 `Idempotency-Key` header |
 | 请求跟踪 | 服务端生成 `X-Request-Id`，响应 header 返回 |
-| SSE 事件 | 多事件名（`event: token` / `event: agent_switch` 等） |
+| SSE 事件 | POST 合并式：发消息 + 接收 SSE 流在同一请求；多事件名（`event: token` / `event: agent_switch` 等） |
 | 文件上传 | 后端中转（`POST /api/v1/uploads`） |
 | 列表查询 | GitHub 风：`?sort=-createdAt&status=active&fields=id,name` |
 | 限流 header | 预留字段，V1.x 实现 |
@@ -506,13 +506,26 @@ V1 核心功能：群聊推送由后端 LangGraph 驱动，通过 SSE 推送给�
 
 ### 9.1 连接建立
 
+V1 采用合并式接口：发送消息与接收 SSE 流在同一个请求中完成。
+
 ```
-GET /api/v1/chat/{sessionId}/stream
+POST /api/v1/chat/stream
 Headers: Cookie: cohors_session=...  （或 Authorization: Bearer ...）
+Content-Type: application/json
+
+Request Body:
+{
+  "squadId": "智囊团 ID（必填）",
+  "message": "用户消息（必填）",
+  "sessionId": "会话 ID（可选，不传则创建新会话）"
+}
+
 Response: Content-Type: text/event-stream
           Cache-Control: no-cache
           X-Accel-Buffering: no
 ```
+
+鉴权 / squad / session 校验失败返回标准 JSON 错误（非 SSE）；校验通过后建立 SSE 流，流内部异常通过 `error` 事件下发。
 
 ### 9.2 事件类型（完整列表）
 
@@ -560,30 +573,68 @@ data: {"code": "UPSTREAM_MODEL_UNAVAILABLE", "message": "模型服务暂时不�
 
 ### 9.5 前端接入方式
 
+由于 V1 采用 POST 方式发送消息并接收 SSE 流，前端使用 `fetch` + `ReadableStream` 而非 `EventSource`（EventSource 仅支持 GET）。
+
 ```typescript
-const evtSource = new EventSource(`/api/v1/chat/${sessionId}/stream`, {
-  withCredentials: true  // 带 Cookie
-})
+async function sendMessage(squadId: string, message: string, sessionId?: string) {
+  const resp = await fetch('/api/v1/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',  // 带 Cookie
+    body: JSON.stringify({ squadId, message, sessionId }),
+  })
 
-evtSource.addEventListener('token', (e) => {
-  const { agentId, content } = JSON.parse(e.data)
-  appendToken(agentId, content)
-})
+  if (!resp.ok) {
+    const err = await resp.json()
+    throw new Error(err.error?.message || '请求失败')
+  }
 
-evtSource.addEventListener('agent_switch', (e) => {
-  const { agentId, agentName, agentRole } = JSON.parse(e.data)
-  switchBubble(agentId, agentName, agentRole)
-})
+  const reader = resp.body!.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
 
-evtSource.addEventListener('done', () => {
-  evtSource.close()
-})
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
 
-evtSource.addEventListener('error', (e) => {
-  const { code, message } = JSON.parse(e.data)
-  showError(message)
-  evtSource.close()
-})
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() || ''
+
+    for (const line of lines) {
+      if (line.startsWith('event: ')) {
+        currentEvent = line.slice(7).trim()
+      } else if (line.startsWith('data: ') && currentEvent) {
+        const data = JSON.parse(line.slice(6))
+        handleSSEEvent(currentEvent, data)
+        currentEvent = null
+      }
+    }
+  }
+}
+
+function handleSSEEvent(event: string, data: any) {
+  switch (event) {
+    case 'token':
+      appendToken(data.agentId, data.content)
+      break
+    case 'agent_switch':
+      switchBubble(data.agentId, data.agentName, data.agentRole)
+      break
+    case 'agent_done':
+      markAgentDone(data.agentId)
+      break
+    case 'chairman_summary':
+      showSummary(data.summaryMarkdown)
+      break
+    case 'done':
+      onConversationEnd(data.sessionId)
+      break
+    case 'error':
+      showError(data.message)
+      break
+  }
+}
 ```
 
 ---
@@ -909,37 +960,22 @@ Response 200:
 
 ### 13.3 聊天 + SSE
 
-#### 发送消息（触发群聊）
+#### 发送消息并接收群聊流式响应（合并式接口）
 
 ```
-POST /api/v1/chat/sessions/{sessionId}/messages
+POST /api/v1/chat/stream
 Content-Type: application/json
 Cookie: cohors_session=...
-Idempotency-Key: <uuid>
 
 Request:
 {
-  "content": "帮我想 5 个小红书爆款选题",
-  "clientMessageId": "client_msg_001"   // 前端去重 ID
+  "squadId": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "message": "帮我想 5 个小红书爆款选题",
+  "sessionId": "可选，不传则创建新会话"
 }
 
-Response 202（已接受，异步推流）:
-{
-  "data": {
-    "messageId": "msg_abc123",
-    "sessionId": "sess_xyz456",
-    "status": "processing"
-  },
-  "meta": { "requestId": "req_7f3a9b2c" }
-}
-```
-
-#### 订阅流式推送
-
-```
-GET /api/v1/chat/sessions/{sessionId}/stream
-Cookie: cohors_session=...
-Accept: text/event-stream
+Response: 200 OK
+Content-Type: text/event-stream
 
 --- 流式事件序列 ---
 
@@ -953,28 +989,34 @@ event: token
 data: {"agentId": "agent_001", "content": "，我来"}
 
 event: agent_done
-data: {"agentId": "agent_001", "messageId": "msg_host_001"}
+data: {"agentId": "agent_001", "messageId": ""}
 
 event: agent_switch
-data: {"agentId": "agent_002", "agentName": "数据分析师", "agentRole": "analyst"}
-
-event: tool_call
-data: {"agentId": "agent_002", "toolName": "web_search", "toolInput": {"query": "小红书爆款选题 2026"}}
-
-event: tool_result
-data: {"agentId": "agent_002", "toolName": "web_search", "toolOutput": "...搜索结果..."}
+data: {"agentId": "agent_002", "agentName": "数据分析师", "agentRole": "member"}
 
 event: token
 data: {"agentId": "agent_002", "content": "根据最新数据"}
 
 event: agent_done
-data: {"agentId": "agent_002", "messageId": "msg_analyst_001"}
+data: {"agentId": "agent_002", "messageId": ""}
 
 event: chairman_summary
-data: {"summaryMarkdown": "## 本轮智囊团建议\n\n1. ...", "messageId": "msg_summary_001"}
+data: {"summaryMarkdown": "## 本轮智囊团建议\n\n1. ...", "messageId": ""}
+
+event: agent_done
+data: {"agentId": "agent_leader", "messageId": ""}
 
 event: done
 data: {"sessionId": "sess_xyz456", "totalTokens": 856}
+```
+
+#### 校验失败（返回标准 JSON，非 SSE）
+
+```
+HTTP 401: AUTH_TOKEN_INVALID（未登录）
+HTTP 403: PERMISSION_DENIED（无权访问智囊团）
+HTTP 404: NOT_FOUND_SQUAD / NOT_FOUND_SESSION（资源不存在）
+HTTP 409: CONFLICT_SESSION_SQUAD_MISMATCH（会话与智囊团不匹配）
 ```
 
 #### 获取历史消息（cursor 分页）

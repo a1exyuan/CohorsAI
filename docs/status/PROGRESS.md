@@ -1,7 +1,7 @@
 # 当前进度
 
 > 每次会话切换前更新此文档。新会话从这里读起，能无缝接着干。
-> 最后更新：2026-06-10
+> 最后更新：2026-06-13
 
 ---
 
@@ -105,6 +105,14 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
   - StreamingResponse 前显式 db.commit() 确保 session 落库
   - messages.agent_config_id 现在能 join 到具体 agent
   - 7 个集成测试覆盖鉴权 / 跨用户 squad+session / mismatch / happy path（fake LLM）
+- ✅ **代码质量修复（会话内直接完成）**
+  - 更新 API_CONTRACT.md §9.1/§9.5/§13.3：对齐实际 POST /chat/stream 合并式接口
+  - 创建 chat/schemas.py（ChatRequest 继承 BaseSchema，camelCase alias）
+  - 创建 chat/service.py（抽取 resolve_session / save_user_message / save_agent_messages / build_squad_context）
+  - 重构 chat/router.py（339→186 行，路由层只做参数解析 + 调用 service）
+  - 补充 tests/integration/test_auth.py（10 测试：注册/登录/登出/鉴权 happy path + 边界）
+  - 补充 tests/security/test_auth_security.py（6 测试：token 篡改/跨用户/加密字段验证）
+  - 测试总数：41→57，全部通过
 
 ## 进行中
 
@@ -113,7 +121,7 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
 - ⏳ RELEASE_GUIDE.md —— W6 灰度前写
 
 ### 待补充
-- ⏳ 鉴权接口的集成测试和安全测试（TESTING_GUIDE §1.8 标准）
+- ✅ 鉴权接口的集成测试和安全测试（TESTING_GUIDE §1.8 标准）——已完成
 - ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
 - ⏳ LangGraph PostgresSaver checkpoint 接入（PR #13 内仅做了消息持久化，没接 checkpoint）
 
