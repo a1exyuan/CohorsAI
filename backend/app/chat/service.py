@@ -1,8 +1,11 @@
 """群聊业务逻辑（session 管理、消息持久化、上下文构建）。"""
 
+import json
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
@@ -11,6 +14,9 @@ from app.chat.models import Message, Session
 from app.core.exceptions import ConflictError, NotFound, PermissionDenied
 from app.db.session import AsyncSessionFactory
 from app.squad.models import AgentConfig
+
+DEFAULT_LIMIT = 20
+MAX_LIMIT = 100
 
 
 def build_squad_context(squad_id: str, squad_name: str, agents: list[AgentConfig]) -> SquadContext:
@@ -88,3 +94,119 @@ async def save_agent_messages(session_id: str, messages_to_save: list[dict[str, 
             )
             seq += 1
         await db.commit()
+
+
+def _encode_session_cursor(updated_at: datetime, session_id: str) -> str:
+    payload = json.dumps({"updatedAt": updated_at.isoformat(), "id": session_id})
+    return urlsafe_b64encode(payload.encode()).decode()
+
+
+def _decode_session_cursor(cursor: str) -> tuple[datetime, str]:
+    payload = json.loads(urlsafe_b64decode(cursor.encode()).decode())
+    return datetime.fromisoformat(payload["updatedAt"]), payload["id"]
+
+
+def _encode_message_cursor(seq: int, message_id: str) -> str:
+    payload = json.dumps({"seq": seq, "id": message_id})
+    return urlsafe_b64encode(payload.encode()).decode()
+
+
+def _decode_message_cursor(cursor: str) -> tuple[int, str]:
+    payload = json.loads(urlsafe_b64decode(cursor.encode()).decode())
+    return int(payload["seq"]), payload["id"]
+
+
+async def list_sessions(
+    db: AsyncSession,
+    *,
+    user_id: str,
+    cursor: str | None = None,
+    limit: int = DEFAULT_LIMIT,
+) -> tuple[list[Session], str | None, bool]:
+    limit = min(max(1, limit), MAX_LIMIT)
+
+    query = (
+        select(Session)
+        .where((Session.user_id == user_id) & (Session.deleted_at.is_(None)))
+        .order_by(desc(Session.updated_at), desc(Session.id))
+        .limit(limit + 1)
+    )
+
+    if cursor:
+        cursor_updated_at, cursor_id = _decode_session_cursor(cursor)
+        query = query.where(
+            (Session.updated_at < cursor_updated_at)
+            | ((Session.updated_at == cursor_updated_at) & (Session.id < cursor_id))
+        )
+
+    rows = (await db.scalars(query)).all()
+    has_more = len(rows) > limit
+    items = list(rows[:limit])
+
+    next_cursor = None
+    if has_more and items:
+        last = items[-1]
+        next_cursor = _encode_session_cursor(last.updated_at, last.id)
+
+    return items, next_cursor, has_more
+
+
+async def get_session(
+    db: AsyncSession,
+    *,
+    session_id: str,
+    user_id: str,
+) -> Session:
+    session = await db.get(Session, session_id)
+    if not session or session.deleted_at is not None:
+        raise NotFound("session")
+    if session.user_id != user_id:
+        raise PermissionDenied("无权访问该会话")
+    return session
+
+
+async def list_messages(
+    db: AsyncSession,
+    *,
+    session_id: str,
+    user_id: str,
+    cursor: str | None = None,
+    limit: int = DEFAULT_LIMIT,
+) -> tuple[list[Message], str | None, bool]:
+    await get_session(db, session_id=session_id, user_id=user_id)
+
+    limit = min(max(1, limit), MAX_LIMIT)
+
+    query = (
+        select(Message)
+        .where(Message.session_id == session_id)
+        .order_by(Message.seq, Message.id)
+        .limit(limit + 1)
+    )
+
+    if cursor:
+        cursor_seq, cursor_id = _decode_message_cursor(cursor)
+        query = query.where(
+            (Message.seq > cursor_seq) | ((Message.seq == cursor_seq) & (Message.id > cursor_id))
+        )
+
+    rows = (await db.scalars(query)).all()
+    has_more = len(rows) > limit
+    items = list(rows[:limit])
+
+    next_cursor = None
+    if has_more and items:
+        last = items[-1]
+        next_cursor = _encode_message_cursor(last.seq, last.id)
+
+    return items, next_cursor, has_more
+
+
+async def delete_session(
+    db: AsyncSession,
+    *,
+    session_id: str,
+    user_id: str,
+) -> None:
+    session = await get_session(db, session_id=session_id, user_id=user_id)
+    session.deleted_at = datetime.now(UTC)
