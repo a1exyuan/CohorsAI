@@ -117,6 +117,13 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
   - 3 个集成测试：首次对话完成、同 session 续聊成功、不同 session 隔离
   - 验证 thread_id = session_id 绑定正确
   - 测试总数：57→60，全部通过
+- ✅ **Issue #54：会话 + 消息 CRUD PR #55 已合**
+  - GET /api/v1/chat/sessions（cursor 分页，按 updated_at 倒序）
+  - GET /api/v1/chat/sessions/{id}/messages（cursor 分页，按 seq 正序）
+  - DELETE /api/v1/chat/sessions/{id}（逻辑删除）
+  - 新增 SessionOut, MessageOut schema
+  - 10 个集成测试覆盖 happy path + 跨用户 + 翻页
+  - 测试总数：60→70，全部通过
 
 ## 进行中
 
@@ -133,12 +140,7 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
 
 **接下来要做的 issues（按优先级，全是非阻塞）：**
 
-1. **会话 + 消息 CRUD**（cursor 分页 + 历史回看）
-   - GET /api/v1/chat/sessions（cursor 分页）
-   - GET /api/v1/chat/sessions/{id}/messages（cursor 分页）
-   - DELETE /api/v1/chat/sessions/{id}（立即逻辑删 + 30 天物理删）
-
-3. **联网搜索 + 团长反思**（PRD §3.1 / §4.3 写明的 W2 能力）
+1. **联网搜索 + 团长反思**（PRD §3.1 / §4.3 写明的 W2 能力）
    - Tavily 工具节点
    - 主持人决策可路由到搜索 node
    - 团长 reflexion：审视成员发言找矛盾 + 去重再总结
