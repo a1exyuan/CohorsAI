@@ -13,7 +13,7 @@ import json
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,8 +22,9 @@ from app.auth.models import User
 from app.chat import service as chat_service
 from app.chat.engine import SquadContext
 from app.chat.engine.graph import ChatState, compile_graph
-from app.chat.schemas import ChatRequest
+from app.chat.schemas import ChatRequest, MessageOut, SessionOut
 from app.core.deps import get_current_user, get_db
+from app.core.responses import success_response
 from app.squad import service as squad_service
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -242,3 +243,93 @@ async def chat_stream(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.get(
+    "/sessions",
+    summary="获取会话列表",
+    description="返回当前用户的会话列表，cursor 分页，按更新时间倒序。",
+)
+async def list_sessions(
+    request: Request,
+    cursor: str | None = Query(default=None, description="上次响应的 nextCursor"),
+    limit: int = Query(default=20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    items, next_cursor, has_more = await chat_service.list_sessions(
+        db, user_id=current_user.id, cursor=cursor, limit=limit
+    )
+    return success_response(
+        request,
+        {
+            "items": [
+                SessionOut.model_validate(s).model_dump(by_alias=True, mode="json") for s in items
+            ],
+            "pagination": {
+                "nextCursor": next_cursor,
+                "prevCursor": None,
+                "hasMore": has_more,
+                "limit": limit,
+            },
+        },
+    )
+
+
+@router.get(
+    "/sessions/{session_id}/messages",
+    summary="获取会话消息列表",
+    description="返回指定会话的消息列表，cursor 分页，按 seq 正序。",
+    responses={403: {"description": "无权访问该会话"}, 404: {"description": "会话不存在"}},
+)
+async def list_messages(
+    session_id: str,
+    request: Request,
+    cursor: str | None = Query(default=None, description="上次响应的 nextCursor"),
+    limit: int = Query(default=20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    items, next_cursor, has_more = await chat_service.list_messages(
+        db, session_id=session_id, user_id=current_user.id, cursor=cursor, limit=limit
+    )
+    return success_response(
+        request,
+        {
+            "items": [
+                MessageOut(
+                    id=m.id,
+                    session_id=m.session_id,
+                    seq=m.seq,
+                    role=m.role,
+                    agent_config_id=m.agent_config_id,
+                    content=m.content_encrypted,
+                    message_type=m.message_type,
+                    created_at=m.created_at,
+                ).model_dump(by_alias=True, mode="json")
+                for m in items
+            ],
+            "pagination": {
+                "nextCursor": next_cursor,
+                "prevCursor": None,
+                "hasMore": has_more,
+                "limit": limit,
+            },
+        },
+    )
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    summary="删除会话",
+    description="逻辑删除会话（设置 deleted_at），立即不可见。",
+    responses={403: {"description": "无权删除该会话"}, 404: {"description": "会话不存在"}},
+)
+async def delete_session(
+    session_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    await chat_service.delete_session(db, session_id=session_id, user_id=current_user.id)
+    return success_response(request, None)
