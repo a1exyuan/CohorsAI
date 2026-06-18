@@ -20,8 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
 from app.chat import service as chat_service
-from app.chat.engine import SquadContext
-from app.chat.engine.graph import ChatState, compile_graph
+from app.chat.engine import ChatState, SquadContext
+from app.chat.engine.graph import compile_graph
 from app.chat.schemas import ChatRequest, MessageOut, SessionOut
 from app.core.deps import get_current_user, get_db
 from app.core.responses import success_response
@@ -59,6 +59,10 @@ async def _stream_chat(
             "next_agent": "",
             "turn_count": 0,
             "squad_context": ctx,
+            "search_query": "",
+            "search_target": "",
+            "search_failed_count": 0,
+            "leader_critique": "",
         }
         config = {"configurable": {"thread_id": session_id}}
 
@@ -66,6 +70,8 @@ async def _stream_chat(
         last_agent_id = ""
         summary_buffer = ""
         current_content_buffer = ""
+        current_search_query = ""
+        current_search_failed_count = 0
 
         try:
             async for event in graph.astream_events(initial_state, config=config, version="v2"):
@@ -110,6 +116,9 @@ async def _stream_chat(
                 elif kind == "on_chain_end" and event.get("name") == "host_router":
                     output = event.get("data", {}).get("output", {})
                     next_agent = output.get("next_agent", "")
+                    # 追踪搜索相关状态（供 search_node SSE 事件使用）
+                    if output.get("search_query"):
+                        current_search_query = output["search_query"]
                     if next_agent == "__ask_user__":
                         msgs = output.get("messages", [])
                         if msgs:
@@ -182,6 +191,60 @@ async def _stream_chat(
                         )
                     )
                     await queue.put(_sse("agent_done", {"agentId": ctx.leader.id, "messageId": ""}))
+
+                elif kind == "on_chain_end" and event.get("name") == "search_node":
+                    output = event.get("data", {}).get("output", {})
+                    search_failed_count = output.get(
+                        "search_failed_count", current_search_failed_count
+                    )
+                    search_failed = search_failed_count > current_search_failed_count
+                    target_agent_id = output.get("search_target", "")
+                    target_agent = ctx.find(target_agent_id)
+
+                    if search_failed:
+                        await queue.put(
+                            _sse(
+                                "tool_call",
+                                {
+                                    "agentId": ctx.host.id,
+                                    "toolName": "web_search",
+                                    "toolInput": {"query": current_search_query},
+                                },
+                            )
+                        )
+                        await queue.put(
+                            _sse(
+                                "tool_result",
+                                {
+                                    "agentId": ctx.host.id,
+                                    "toolName": "web_search",
+                                    "toolOutput": "搜索服务暂不可用",
+                                },
+                            )
+                        )
+                    else:
+                        await queue.put(
+                            _sse(
+                                "tool_call",
+                                {
+                                    "agentId": ctx.host.id,
+                                    "toolName": "web_search",
+                                    "toolInput": {"query": current_search_query},
+                                },
+                            )
+                        )
+                        # agent_switch 到搜索目标 agent
+                        if target_agent:
+                            await queue.put(
+                                _sse(
+                                    "agent_switch",
+                                    {
+                                        "agentId": target_agent_id,
+                                        "agentName": target_agent.name,
+                                        "agentRole": target_agent.role,
+                                    },
+                                )
+                            )
 
         except Exception as e:
             await queue.put(

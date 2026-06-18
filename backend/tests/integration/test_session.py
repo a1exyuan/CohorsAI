@@ -65,7 +65,7 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     def _get(role: str) -> _FakeModel:
         return _FakeModel()
 
-    monkeypatch.setattr("app.chat.engine.graph._get_model", _get)
+    monkeypatch.setattr("app.chat.engine.nodes._get_model", _get)
 
 
 async def test_list_sessions_empty(client: AsyncClient) -> None:

@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     member_model: str = Field(default="claude-sonnet-4-20250514", description="成员模型")
     leader_model: str = Field(default="claude-sonnet-4-20250514", description="团长模型")
 
+    # Tavily 联网搜索
+    tavily_api_key: str = Field(default="", description="Tavily Search API Key")
+
     debug: bool = False
     log_level: str = "INFO"
 

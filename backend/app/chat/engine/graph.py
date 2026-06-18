@@ -1,155 +1,20 @@
-"""LangGraph StateGraph 定义：群聊编排核心。
+"""LangGraph StateGraph 定义：编排结构。
 
-所有节点从 ChatState["squad_context"] 取 SquadContext，不再读模块全局。
+只保留 StateGraph 建图、路由判断、编译入口。
+所有节点函数统一在 nodes.py。
+ChatState 定义在 __init__.py 避免循环导入。
 """
 
-import json
-from typing import Annotated, Any
-
-from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
-from langchain_openai import ChatOpenAI
 from langgraph.graph import END, StateGraph
-from langgraph.graph.message import add_messages
-from typing_extensions import TypedDict
 
-from app.chat.engine import AgentSpec, SquadContext
-from app.core.config import settings
-
-MAX_TURNS = 10
-
-
-class ChatState(TypedDict):
-    messages: Annotated[list[BaseMessage], add_messages]
-    next_agent: str
-    turn_count: int
-    squad_context: SquadContext
-
-
-def _get_model(role: str) -> ChatOpenAI:
-    model_name = {
-        "host": settings.host_model,
-        "member": settings.member_model,
-        "leader": settings.leader_model,
-    }[role]
-    return ChatOpenAI(
-        model=model_name,
-        base_url=settings.model_gateway_base_url,
-        api_key=settings.model_gateway_api_key,  # type: ignore[arg-type]
-        streaming=True,
-    )
-
-
-HOST_ROUTER_SYSTEM = """你是群聊讨论的主持人。根据当前对话上下文，输出一个 JSON 决策。
-
-可用成员：{members}
-
-输出格式（严格 JSON，不要其他内容）：
-- 分配成员发言：{{"action": "assign", "agent": "<成员id>"}}
-- 让团长总结：{{"action": "summarize"}}
-- 追问用户：{{"action": "ask_user", "question": "<追问内容>"}}
-
-决策原则：
-1. 如果用户问题太模糊，先追问
-2. 每个成员最多发言 2 次，避免重复
-3. 通常 2-4 轮成员发言后就可以让团长总结
-4. 不要让同一个成员连续发言两次"""
-
-
-async def host_router(state: ChatState) -> dict[str, Any]:
-    ctx = state["squad_context"]
-    member_ids = [m.id for m in ctx.members]
-    if not member_ids:
-        # 没成员就直接让团长总结
-        return {"next_agent": "__summarize__", "turn_count": state["turn_count"] + 1}
-
-    system_prompt = HOST_ROUTER_SYSTEM.format(members=", ".join(member_ids))
-
-    model = _get_model("host")
-    messages: list[BaseMessage] = [SystemMessage(content=system_prompt)] + state["messages"]
-
-    response = await model.ainvoke(messages)
-    content = str(response.content).strip()
-
-    try:
-        if "```" in content:
-            content = content.split("```")[1]
-            if content.startswith("json"):
-                content = content[4:]
-            content = content.strip()
-        decision = json.loads(content)
-    except (json.JSONDecodeError, IndexError):
-        decision = {"action": "summarize"}
-
-    action = decision.get("action", "summarize")
-
-    if action == "assign":
-        agent_id = decision.get("agent", member_ids[0])
-        if agent_id not in member_ids:
-            agent_id = member_ids[0]
-        return {"next_agent": agent_id, "turn_count": state["turn_count"] + 1}
-    elif action == "ask_user":
-        question = decision.get("question", "能再详细说说吗？")
-        host_name = ctx.host.name if ctx.agents else "主持人"
-        return {
-            "messages": [AIMessage(content=question, name=host_name)],
-            "next_agent": "__ask_user__",
-            "turn_count": state["turn_count"] + 1,
-        }
-    else:
-        return {"next_agent": "__summarize__", "turn_count": state["turn_count"] + 1}
-
-
-async def member_speak(state: ChatState) -> dict[str, Any]:
-    ctx = state["squad_context"]
-    agent_id = state["next_agent"]
-    agent: AgentSpec | None = ctx.find(agent_id)
-    if agent is None:
-        # 安全兜底：未知 agent_id 跳过
-        return {"messages": []}
-
-    system_prompt = (
-        f"你是「{agent.name}」。{agent.persona}\n\n"
-        "请基于前面的对话上下文发表你的观点。可以引用或回应其他成员的发言。"
-    )
-
-    model = _get_model("member")
-    messages: list[BaseMessage] = [SystemMessage(content=system_prompt)] + state["messages"]
-
-    response = await model.ainvoke(messages)
-
-    return {
-        "messages": [AIMessage(content=response.content, name=agent.name)],
-    }
-
-
-async def leader_summarize(state: ChatState) -> dict[str, Any]:
-    ctx = state["squad_context"]
-    leader = ctx.leader
-
-    system_prompt = (
-        f"你是「{leader.name}」。{leader.persona}\n\n"
-        "现在讨论已经结束，请对以上所有成员的发言进行反思和总结。"
-    )
-
-    model = _get_model("leader")
-    messages: list[BaseMessage] = [SystemMessage(content=system_prompt)] + state["messages"]
-
-    response = await model.ainvoke(messages)
-
-    return {
-        "messages": [AIMessage(content=response.content, name=leader.name)],
-    }
-
-
-def _should_continue(state: ChatState) -> str:
-    if state["turn_count"] >= MAX_TURNS:
-        return "leader_summarize"
-    next_agent = state.get("next_agent", "__summarize__")
-    if next_agent == "__summarize__":
-        return "leader_summarize"
-    if next_agent == "__ask_user__":
-        return END
-    return "member_speak"
+from app.chat.engine import ChatState
+from app.chat.engine.nodes import (
+    host_router,
+    leader_summarize,
+    member_speak,
+    search_node,
+    should_continue,
+)
 
 
 def build_graph() -> StateGraph:  # type: ignore[type-arg]
@@ -157,21 +22,24 @@ def build_graph() -> StateGraph:  # type: ignore[type-arg]
 
     graph.add_node("host_router", host_router)
     graph.add_node("member_speak", member_speak)
+    graph.add_node("search_node", search_node)
     graph.add_node("leader_summarize", leader_summarize)
 
     graph.set_entry_point("host_router")
 
     graph.add_conditional_edges(
         "host_router",
-        _should_continue,
+        should_continue,
         {
             "member_speak": "member_speak",
+            "search_node": "search_node",
             "leader_summarize": "leader_summarize",
             END: END,
         },
     )
 
     graph.add_edge("member_speak", "host_router")
+    graph.add_edge("search_node", "member_speak")
     graph.add_edge("leader_summarize", END)
 
     return graph
