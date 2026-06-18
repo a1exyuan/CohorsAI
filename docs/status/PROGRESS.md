@@ -1,17 +1,17 @@
 # 当前进度
 
 > 每次会话切换前更新此文档。新会话从这里读起，能无缝接着干。
-> 最后更新：2026-06-13
+> 最后更新：2026-06-18
 
 ---
 
 ## 整体阶段
 
-**当前处于：W1 收口完成（M1 后端 MVP 真正达成）**
+**当前处于：W2 开发中（后端能力齐套进行中）**
 
-LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走鉴权 + squad 校验 + session 校验 + 加密落库 + SSE 流式。Engine 完全参数化（不再读硬编码 SQUAD_CONFIG），每个用户能用自己的 squad 跑群聊。
+W1 全部收口，W2 联网搜索 + 团长反思已合入 dev。编排从"主持人调度型多 agent"升级到含 Tavily 联网搜索 + reflexion（团长先 critique 再总结）。77 个测试全绿。
 
-剩余 M1 收口动作（**全是非阻塞 backlog，可以放 W2/W3**）：LangGraph PostgresSaver 实际续聊验证、会话+消息 CRUD、联网搜索 + 团长反思（PRD §3.1 / §4.3 写明的 W2 能力）、chat 安全测试。
+剩余 W2 工作：chat 安全测试 + W3 前端骨架前置（FRONTEND_GUIDE.md）。
 
 ## 已完成
 
@@ -124,6 +124,14 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
   - 新增 SessionOut, MessageOut schema
   - 10 个集成测试覆盖 happy path + 跨用户 + 翻页
   - 测试总数：60→70，全部通过
+- ✅ **Issue #56：联网搜索 + 团长反思 PR #59 已合**
+  - `chat/engine/nodes.py`：新增 search_node（Tavily 搜索 → ToolMessage 注入）+ host_router 新增 search 路由
+  - `chat/engine/tools.py`：Tavily 客户端（httpx, timeout=8s）
+  - 团长反思两步法：先输出矛盾/重复/遗漏 JSON，再基于 critique 输出总结
+  - `ChatState` 新增 search_query / search_target / search_failed_count / leader_critique
+  - SSE 事件：新增 tool_call / tool_result（API_CONTRACT §9.2 已预设）
+  - 7 个新测试：host_router search 路由 + search_node 成功/失败 + leader 反思两步法
+  - 测试总数：70→77，全部通过
 
 ## 进行中
 
@@ -136,19 +144,15 @@ LangGraph 群聊编排接入了真实智囊团：`POST /api/v1/chat/stream` 走�
 - ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
 - ✅ LangGraph PostgresSaver checkpoint 续聊验证——已完成
 
-## 下一步（W2 后端能力齐套）
+## 下一步（W3 前端骨架）
 
-**接下来要做的 issues（按优先级，全是非阻塞）：**
+**接下来要做的 issues（按优先级）：**
 
-1. **联网搜索 + 团长反思**（PRD §3.1 / §4.3 写明的 W2 能力）
-   - Tavily 工具节点
-   - 主持人决策可路由到搜索 node
-   - 团长 reflexion：审视成员发言找矛盾 + 去重再总结
-   - 这一步会让编排从"主持人调度型多 agent"升级到含 ReAct 能力
+1. **chat 安全测试**（TESTING_GUIDE §1.8 标准）—— 造 token / 伪造 session / SSE 错误边界
 
-4. **chat 安全测试 + 鉴权安全测试**（TESTING_GUIDE §1.8 标准）
+2. **FRONTEND_GUIDE.md**（W2 启动前写）—— 定义前端开发规范、SSE 客户端接入方式、UI 组件标准
 
-5. **W3 起前端骨架**（M3）：群聊 UI + SSE 客户端
+3. **W3 前端骨架**（M3）：群聊 UI + SSE 客户端 + 聊天界面基础搭建
 
 ## W1 整体目标（来自 ROADMAP.md）—— 已达成
 
