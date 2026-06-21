@@ -7,11 +7,9 @@
 
 ## 整体阶段
 
-**当前处于：W2 开发中（后端能力齐套进行中）**
+**当前处于：W3 前端骨架完成（M3 达成）**
 
-W1 全部收口，W2 联网搜索 + 团长反思已合入 dev。编排从"主持人调度型多 agent"升级到含 Tavily 联网搜索 + reflexion（团长先 critique 再总结）。77 个测试全绿。
-
-剩余 W2 工作：chat 安全测试 + W3 前端骨架前置（FRONTEND_GUIDE.md）。
+W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架已合入 dev。前端从 Landing page 升级到完整路由 + 登录/注册 + 智囊团列表 + 群聊主界面（SSE 流式气泡 + agent 切换 + 总结卡片）。87 个后端测试 + 2 个前端测试全绿。
 
 ## 已完成
 
@@ -132,11 +130,26 @@ W1 全部收口，W2 联网搜索 + 团长反思已合入 dev。编排从"主持
   - SSE 事件：新增 tool_call / tool_result（API_CONTRACT §9.2 已预设）
   - 7 个新测试：host_router search 路由 + search_node 成功/失败 + leader 反思两步法
   - 测试总数：70→77，全部通过
+- ✅ **Issue #62：chat 安全测试 PR #63 已合**
+  - 8 个 @pytest.mark.security 测试：SSE 鉴权 / 跨用户 session+ squad 隔离 / 会话 DELETE 越权 / 消息 GET 越权 / 404 / 409
+  - 测试总数：77→85，全部通过
+- ✅ **Issue #64：FRONTEND_GUIDE.md PR #65 + #66 已合**
+  - 18 个章节全部标注里程碑触发（W3/W5/W6）
+  - 新增：UI 组件规范 / 动效规范 / 路由守卫 / 错误处理 / 环境变量 / 响应式 / SSE 重连 / 字体 / 无障碍 / 性能 / 设计 Token / Storybook
+  - 关键修正：SSE 客户端从 EventSource 改为 fetch + ReadableStream（POST 请求）
+- ✅ **Issue #67：W3 前端骨架 PR #68 已合**
+  - 路由：React Router v7 + ProtectedRoute / PublicRoute 守卫
+  - 鉴权：LoginPage（邮箱注册/登录）+ authStore（zustand）
+  - 智囊团列表：SquadListPage（GET /squads）+ 选择团跳转
+  - 群聊主界面：ChatPage（POST /chat/stream fetch+ReadableStream）+ 多 agent 气泡 + 流式打字 + 总结卡片
+  - 错误处理：axios 拦截器 + SSE error 事件 + toast
+  - 24 个文件，1440 行新增
+  - 前端 CI 全部通过：typecheck + lint + test(2) + build
 
 ## 进行中
 
 ### 待写流程文档（按 Milestone 触发）
-- ⏳ FRONTEND_GUIDE.md + UI_GUIDE.md —— W2 启动前写
+- ✅ FRONTEND_GUIDE.md —— 已完成（PR #65 + #66）
 - ⏳ RELEASE_GUIDE.md —— W6 灰度前写
 
 ### 待补充
@@ -144,15 +157,13 @@ W1 全部收口，W2 联网搜索 + 团长反思已合入 dev。编排从"主持
 - ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
 - ✅ LangGraph PostgresSaver checkpoint 续聊验证——已完成
 
-## 下一步（W3 前端骨架）
+## 下一步（W4 前后端联调）
 
 **接下来要做的 issues（按优先级）：**
 
-1. **chat 安全测试**（TESTING_GUIDE §1.8 标准）—— 造 token / 伪造 session / SSE 错误边界
-
-2. **FRONTEND_GUIDE.md**（W2 启动前写）—— 定义前端开发规范、SSE 客户端接入方式、UI 组件标准
-
-3. **W3 前端骨架**（M3）：群聊 UI + SSE 客户端 + 聊天界面基础搭建
+1. **前后端联调**（M4）：前端连真后端跑通完整路径（注册 → 登录 → 选团 → 群聊 → 查看历史）
+2. **智囊团 prompt 调优**（W5）：3 个预置智囊团的 prompt 体验优化
+3. **移动端适配**（W5）：手机浏览器群聊界面
 
 ## W1 整体目标（来自 ROADMAP.md）—— 已达成
 
