@@ -80,6 +80,7 @@ function handleSSEEvent(evt: SSEEvent, store: ReturnType<typeof useChatStore.get
       break
     case 'done':
       store.setSessionId(evt.data.sessionId as string)
+      store.setCurrentAgent(null)
       break
   }
 }
@@ -121,9 +122,13 @@ export function useChatStream() {
           if (done) break
           buffer += decoder.decode(value, { stream: true })
 
-          const events = parseSSEChunk(buffer)
-          buffer = ''
+          // 只解析到最后一对换行符（完整事件边界），尾部保留到下一个 chunk
+          const lastBoundary = buffer.lastIndexOf('\n\n')
+          if (lastBoundary < 0) continue  // 还没收到完整事件
+          const complete = buffer.slice(0, lastBoundary + 2)
+          buffer = buffer.slice(lastBoundary + 2)
 
+          const events = parseSSEChunk(complete)
           for (const evt of events) {
             handleSSEEvent(evt, store)
           }

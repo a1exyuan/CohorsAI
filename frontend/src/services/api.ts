@@ -17,8 +17,12 @@ api.interceptors.response.use(
     const data = error.response?.data
 
     if (status === 401) {
-      window.location.href = '/login'
-      return Promise.reject(error)
+      // 登录/注册接口的 401 不跳转，让调用方处理
+      const url = error.config?.url ?? ''
+      if (!url.includes('/auth/')) {
+        window.location.href = '/login'
+      }
+      toast.error(data?.error?.message ?? '登录已过期，请重新登录')
     }
 
     if (status === 403) {
