@@ -55,7 +55,7 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> None:
         async def astream(self, *_args: Any, **_kwargs: Any) -> AsyncIterator[AIMessage]:
             yield AIMessage(content="hi")
 
-    def _get(role: str) -> _FakeModel:  # noqa: ARG001
+    def _get(role: str, **kwargs) -> _FakeModel:  # noqa: ARG001
         return _FakeModel()
 
     monkeypatch.setattr("app.chat.engine.nodes._get_model", _get)

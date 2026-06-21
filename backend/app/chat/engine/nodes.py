@@ -15,9 +15,81 @@ from app.core.config import settings
 from app.core.exceptions import UpstreamError
 
 MAX_TURNS = 10
+MAX_SPEAK_PER_MEMBER = 2
+MIN_TURNS_BEFORE_SUMMARIZE = 2
+MAX_TURNS_BEFORE_SUMMARIZE = 8  # 接近 MAX_TURNS 时强制 summarize
 
 
-def _get_model(role: str) -> Any:
+# ──── 决策校验器（程序化硬规则）──────────────────────────────────────────
+
+
+def validate_decision(
+    action: str,
+    agent_id: str,
+    state: ChatState,
+    member_ids: list[str],
+) -> tuple[str, str]:
+    """校验 host_router 的决策，不通过时强制修正。
+
+    返回 (修正后的 action, 修正后的 agent_id)。
+    """
+    turn_count = state["turn_count"]
+    speak_count = state.get("speak_count", {})
+    last_agent = state.get("next_agent", "")
+    search_failed = state.get("search_failed_count", 0) > 0
+
+    # 规则 1：第一轮（寒暄），强制 ask_user
+    if turn_count == 0 and action == "assign":
+        return "ask_user", ""
+
+    # 规则 2：turn_count < MIN → 拒绝 summarize，强制继续讨论
+    if action == "summarize" and turn_count < MIN_TURNS_BEFORE_SUMMARIZE:
+        # 找一个还没发过言或发言次数最少的成员
+        available = [m for m in member_ids if speak_count.get(m, 0) < MAX_SPEAK_PER_MEMBER]
+        if available:
+            # 选发言次数最少的
+            available.sort(key=lambda m: speak_count.get(m, 0))
+            return "assign", available[0]
+        return "ask_user", ""
+
+    # 规则 3：接近上限时强制 summarize
+    if turn_count >= MAX_TURNS_BEFORE_SUMMARIZE and action != "summarize":
+        return "summarize", ""
+
+    # 规则 4：成员发言次数上限
+    if action == "assign" and speak_count.get(agent_id, 0) >= MAX_SPEAK_PER_MEMBER:
+        available = [
+            m
+            for m in member_ids
+            if speak_count.get(m, 0) < MAX_SPEAK_PER_MEMBER and m != last_agent
+        ]
+        if available:
+            available.sort(key=lambda m: speak_count.get(m, 0))
+            return "assign", available[0]
+        # 所有成员都到上限了，强制 summarize
+        return "summarize", ""
+
+    # 规则 5：不允许连续同一成员
+    if action == "assign" and agent_id == last_agent:
+        available = [
+            m for m in member_ids if m != agent_id and speak_count.get(m, 0) < MAX_SPEAK_PER_MEMBER
+        ]
+        if available:
+            return "assign", available[0]
+        return "summarize", ""
+
+    # 规则 6：搜索已失败，拒绝再次搜索
+    if action == "search" and search_failed:
+        available = [m for m in member_ids if speak_count.get(m, 0) < MAX_SPEAK_PER_MEMBER]
+        if available:
+            available.sort(key=lambda m: speak_count.get(m, 0))
+            return "assign", available[0]
+        return "summarize", ""
+
+    return action, agent_id
+
+
+def _get_model(role: str, *, streaming: bool = True) -> Any:
     from langchain_openai import ChatOpenAI
 
     model_name = {
@@ -29,7 +101,7 @@ def _get_model(role: str) -> Any:
         model=model_name,
         base_url=settings.model_gateway_base_url,
         api_key=settings.model_gateway_api_key,  # type: ignore[arg-type]
-        streaming=True,
+        streaming=streaming,
     )
 
 
@@ -46,12 +118,13 @@ HOST_ROUTER_SYSTEM = """你是群聊讨论的主持人。根据当前对话上�
 - 追问用户：{{"action": "ask_user", "question": "<追问内容>"}}
 
 决策原则：
-1. 如果用户问题太模糊，先追问
-2. 如果需要实时信息（新闻/数据/趋势），用搜索，把结果分配给最合适的成员消化
-3. 每个成员最多发言 2 次，避免重复
-4. 通常 2-4 轮成员发言后就可以让团长总结
-5. 不要让同一个成员连续发言两次
-6. 如果之前搜索失败了，不要再重试搜索"""
+1. 如果是打招呼、寒暄、或完全没有信息量的输入（如"你好"、"在吗"、"帮帮我"），用 ask_user 追问具体需求，**不要分配成员发言**
+2. 如果用户问题太模糊（没有具体场景/目标/约束），先追问
+3. 如果需要实时信息（新闻/数据/趋势），用搜索，把结果分配给最合适的成员消化
+4. 每个成员最多发言 2 次，避免重复
+5. 通常 2-4 轮成员发言后就可以让团长总结
+6. 不要让同一个成员连续发言两次
+7. 如果之前搜索失败了，不要再重试搜索"""
 
 
 async def host_router(state: ChatState) -> dict[str, Any]:
@@ -79,20 +152,18 @@ async def host_router(state: ChatState) -> dict[str, Any]:
         decision = {"action": "summarize"}
 
     action = decision.get("action", "summarize")
+    agent_id = decision.get("agent", member_ids[0] if member_ids else "")
+
+    # 程序化校验：LLM 的决策经过硬规则修正
+    action, agent_id = validate_decision(action, agent_id, state, member_ids)
 
     if action == "assign":
-        agent_id = decision.get("agent", member_ids[0])
-        if agent_id not in member_ids:
-            agent_id = member_ids[0]
         return {"next_agent": agent_id, "turn_count": state["turn_count"] + 1}
 
     elif action == "search":
         query = decision.get("query", "")
-        agent_id = decision.get("agent", member_ids[0] if member_ids else "")
-        if not query or agent_id not in member_ids:
-            # 搜索条件不完整，直接让团长总结
+        if not query:
             return {"next_agent": "__summarize__", "turn_count": state["turn_count"] + 1}
-        host_name = ctx.host.name if ctx.agents else "主持人"
         return {
             "next_agent": "__search__",
             "search_query": query,
@@ -132,8 +203,13 @@ async def member_speak(state: ChatState) -> dict[str, Any]:
 
     response = await model.ainvoke(messages)
 
+    # 更新发言计数（供 validate_decision 使用）
+    speak_count = dict(state.get("speak_count", {}))
+    speak_count[agent_id] = speak_count.get(agent_id, 0) + 1
+
     return {
         "messages": [AIMessage(content=response.content, name=agent.name)],
+        "speak_count": speak_count,
     }
 
 
@@ -211,11 +287,11 @@ async def leader_summarize(state: ChatState) -> dict[str, Any]:
     ctx = state["squad_context"]
     leader = ctx.leader
 
-    # 第一步：critique
+    # 第一步：critique（streaming=False 避免 on_chat_model_stream 把 JSON 混入 summary_buffer）
     critique_prompt = LEADER_CRITIQUE_SYSTEM.format(
         leader_name=leader.name, leader_persona=leader.persona
     )
-    critique_model = _get_model("leader")
+    critique_model = _get_model("leader", streaming=False)
     critique_messages: list[BaseMessage] = [SystemMessage(content=critique_prompt)] + state[
         "messages"
     ]
