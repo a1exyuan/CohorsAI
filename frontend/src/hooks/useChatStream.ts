@@ -41,6 +41,10 @@ function handleSSEEvent(evt: SSEEvent, store: ReturnType<typeof useChatStore.get
       break
     case 'agent_switch':
       store.setCurrentAgent(evt.data.agentId as string)
+      // 追踪 leader，用于 MessageBubble 过滤 leader 的 assistant 消息
+      if (evt.data.agentRole === 'leader') {
+        store.setLeaderId(evt.data.agentId as string)
+      }
       store.addMessage({
         type: 'agent_switch',
         agentId: evt.data.agentId as string,

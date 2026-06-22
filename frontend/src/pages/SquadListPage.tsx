@@ -22,7 +22,11 @@ export function SquadListPage() {
   }, [])
 
   const handleLogout = async () => {
-    await logout()
+    try {
+      await logout()
+    } catch {
+      // 网络失败也要清本地状态，否则用户卡在已登录但 API 不能用的状态
+    }
     logoutStore()
     navigate('/login')
   }
