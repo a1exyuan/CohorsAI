@@ -63,6 +63,7 @@ async def _stream_chat(
             "search_target": "",
             "search_failed_count": 0,
             "leader_critique": "",
+            "speak_count": {},
         }
         config = {"configurable": {"thread_id": session_id}}
 

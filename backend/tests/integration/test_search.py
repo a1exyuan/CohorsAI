@@ -48,7 +48,7 @@ async def test_host_router_returns_search(monkeypatch: pytest.MonkeyPatch) -> No
                 content='{"action": "search", "query": "小红书爆款趋势", "agent": "数据分析师"}'
             )
 
-    def _get(role: str) -> _FakeModel:  # noqa: ARG001
+    def _get(role: str, **kwargs) -> _FakeModel:  # noqa: ARG001
         return _FakeModel()
 
     monkeypatch.setattr("app.chat.engine.nodes._get_model", _get)
@@ -161,7 +161,7 @@ async def test_leader_two_step(monkeypatch: pytest.MonkeyPatch) -> None:
         async def ainvoke(self, messages: list[BaseMessage], **_kwargs: Any) -> AIMessage:  # type: ignore[type-arg]
             return AIMessage(content="## 总结\n核心观点：数据有分歧，需进一步验证。")
 
-    def _get_model(role: str) -> Any:  # noqa: ARG001
+    def _get_model(role: str, **kwargs) -> Any:  # noqa: ARG001
         nonlocal call_count
         call_count += 1
         return _FakeCritiqueModel() if call_count <= 1 else _FakeSummaryModel()

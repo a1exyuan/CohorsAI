@@ -8,6 +8,15 @@ interface Props {
   message: ChatMessage
 }
 
+/** 基本 Markdown 渲染（粗体、换行、列表） */
+function renderContent(text: string) {
+  // 粗体 **text**
+  let html = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+  // 换行
+  html = html.replace(/\n/g, '<br/>')
+  return html
+}
+
 export function MessageBubble({ message }: Props) {
   if (message.type === 'user') {
     return (
@@ -18,13 +27,16 @@ export function MessageBubble({ message }: Props) {
         className="flex justify-end"
       >
         <div className="bg-violet-500 text-white rounded-lg px-4 py-2 max-w-[70%]">
-          <p className="text-sm">{message.content}</p>
+          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
         </div>
       </motion.div>
     )
   }
 
   if (message.type === 'agent_switch') {
+    // leader 的 agent_switch 不渲染消息气泡（用总结卡片代替）
+    if (message.agentRole === 'leader') return null
+
     return (
       <motion.div
         initial={{ opacity: 0 }}
@@ -68,12 +80,15 @@ export function MessageBubble({ message }: Props) {
         className="border-l-4 border-amber-500 bg-zinc-900 p-4 rounded-lg max-w-[80%]"
       >
         <div className="text-xs text-amber-400 font-medium mb-2">📋 团长总结</div>
-        <div className="text-sm text-zinc-200 whitespace-pre-wrap">{message.content}</div>
+        <div
+          className="text-sm text-zinc-200 leading-relaxed"
+          dangerouslySetInnerHTML={{ __html: renderContent(message.content) }}
+        />
       </motion.div>
     )
   }
 
-  // assistant 消息
+  // assistant 消息（leader 不走这里，因为 agent_switch 已 return null）
   if (message.type === 'assistant') {
     return (
       <motion.div
@@ -85,7 +100,10 @@ export function MessageBubble({ message }: Props) {
         <AgentAvatar role={message.agentRole ?? 'member'} name={message.agentName} />
         <div className="bg-zinc-800 rounded-lg px-4 py-2 max-w-[70%]">
           <div className="text-xs text-zinc-400 mb-1">{message.agentName}</div>
-          <p className="text-sm text-zinc-100 whitespace-pre-wrap">{message.content}</p>
+          <div
+            className="text-sm text-zinc-100 leading-relaxed"
+            dangerouslySetInnerHTML={{ __html: renderContent(message.content) }}
+          />
         </div>
       </motion.div>
     )

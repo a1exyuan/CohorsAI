@@ -23,6 +23,7 @@ class ChatState(TypedDict):
     search_target: str
     search_failed_count: int
     leader_critique: str
+    speak_count: dict[str, int]  # agent_id → 已发言次数（程序化校验用）
 
 
 @dataclass(frozen=True)

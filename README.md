@@ -2,7 +2,7 @@
 
 面向小红书博主和个人用户的 AI 智囊团群聊式对话产品。
 
-> 当前阶段：W2 开发中。W1 全部收口（鉴权/CRUD/LangGraph编排/会话消息CRUD/checkpoint续聊），W2 联网搜索+团长反思已合入dev。剩余 W2/W3 工作详见 [PROGRESS.md](./docs/status/PROGRESS.md)。
+> 当前阶段：W3 前端骨架完成（M3 达成）。W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架已合入dev。下一步 W4 前后端联调。详见 [PROGRESS.md](./docs/status/PROGRESS.md)。
 
 ## 文档
 
@@ -32,6 +32,6 @@
 - ✅ PRD 定稿
 - ✅ 流程文档齐套（开发 / 需求 / API / 后端 / 测试）
 - ✅ 后端 M1 MVP：脚手架 + 鉴权 + 智囊团 CRUD + LangGraph 群聊（动态 squad + SSE + 加密落库）
-- ✅ W2：联网搜索 + 团长反思（Tavily + reflexion）
-- ⏳ W2：chat 安全测试
-- ⏳ W3 起：前端骨架与联调
+- ✅ W2：联网搜索 + 团长反思 + chat 安全测试
+- ✅ W3：前端骨架（路由 + 登录 + 智囊团列表 + 群聊 SSE 流式 UI）
+- ⏳ W4：前后端联调

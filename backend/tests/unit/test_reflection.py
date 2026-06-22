@@ -64,7 +64,7 @@ async def test_leader_critique_sets_critique_field(monkeypatch: pytest.MonkeyPat
 
     call_count = 0
 
-    def _get_model(role: str) -> Any:  # noqa: ARG001
+    def _get_model(role: str, **kwargs) -> Any:  # noqa: ARG001
         nonlocal call_count
         call_count += 1
         return _FakeCritiqueModel() if call_count <= 1 else _FakeSummaryModel()
@@ -98,7 +98,7 @@ async def test_leader_critique_fallback_on_invalid_json(monkeypatch: pytest.Monk
             # 返回非 JSON 文本
             return AIMessage(content="这里有一些矛盾，比如成员说法不一致。")
 
-    def _get_model(role: str) -> _FakeModel:  # noqa: ARG001
+    def _get_model(role: str, **kwargs) -> _FakeModel:  # noqa: ARG001
         return _FakeModel()
 
     monkeypatch.setattr(nodes, "_get_model", _get_model)

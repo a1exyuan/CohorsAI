@@ -8,7 +8,6 @@ import { useChatStore } from '@/stores/chatStore'
 import { useChatStream } from '@/hooks/useChatStream'
 import { MessageBubble } from '@/components/chat/MessageBubble'
 import { InputBar } from '@/components/chat/InputBar'
-import { SSEStatus } from '@/components/chat/SSEStatus'
 import type { SquadDetail } from '@/types/models'
 
 export function ChatPage() {
@@ -77,13 +76,6 @@ export function ChatPage() {
           ← 返回
         </button>
         <h1 className="text-lg font-semibold">{squad?.name ?? '群聊'}</h1>
-        <div className="ml-auto">
-          <SSEStatus
-            isStreaming={isStreaming}
-            error={error}
-            agentName={currentAgent?.name}
-          />
-        </div>
       </header>
 
       {/* 消息列表 */}
@@ -99,15 +91,28 @@ export function ChatPage() {
             <MessageBubble key={`${msg.timestamp}-${i}`} message={msg} />
           ))}
 
-          {/* 打字指示器 */}
-          {isStreaming && !messages.some((m) => m.type === 'assistant') && (
-            <div className="flex items-center gap-2 text-zinc-400 text-sm">
+          {/* 错误状态 */}
+          {error && (
+            <div className="text-xs text-red-400 bg-red-500/10 px-3 py-2 rounded">
+              ⚠️ {error}
+            </div>
+          )}
+
+          {/* 流式状态指示器 */}
+          {isStreaming && !currentAgentId && (
+            <div className="flex items-center gap-2 text-zinc-400 text-sm py-2">
               <span className="flex gap-1">
-                <span className="w-2 h-2 bg-zinc-500 rounded-full animate-bounce [animation-delay:0ms]" />
-                <span className="w-2 h-2 bg-zinc-500 rounded-full animate-bounce [animation-delay:150ms]" />
-                <span className="w-2 h-2 bg-zinc-500 rounded-full animate-bounce [animation-delay:300ms]" />
+                <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce [animation-delay:0ms]" />
+                <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce [animation-delay:150ms]" />
+                <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce [animation-delay:300ms]" />
               </span>
               <span>智囊团正在思考...</span>
+            </div>
+          )}
+          {isStreaming && currentAgentId && (
+            <div className="flex items-center gap-2 text-xs text-zinc-400 py-1">
+              <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+              <span>{currentAgent?.name ?? '成员'} 正在发言...</span>
             </div>
           )}
 
