@@ -17,9 +17,9 @@ export async function postChatStream(
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      squad_id: req.squadId,
+      squadId: req.squadId,
       message: req.message,
-      session_id: req.sessionId ?? null,
+      sessionId: req.sessionId ?? null,
     }),
     signal,
   })
