@@ -24,7 +24,7 @@ export function ChatPage() {
   const currentAgentId = useChatStore((s) => s.currentAgentId)
   const clear = useChatStore((s) => s.clear)
 
-  const { sendMessage } = useChatStream()
+  const { sendMessage, cancel } = useChatStream()
 
   useEffect(() => {
     if (!squadId) {
@@ -40,9 +40,10 @@ export function ChatPage() {
       .finally(() => setLoading(false))
 
     return () => {
+      cancel()
       clear()
     }
-  }, [squadId, navigate, clear])
+  }, [squadId, navigate, clear, cancel])
 
   // 自动滚动到底部
   useEffect(() => {

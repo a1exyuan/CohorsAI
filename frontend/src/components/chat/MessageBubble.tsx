@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { AgentAvatar } from './AgentAvatar'
-import type { ChatMessage } from '@/stores/chatStore'
+import { useChatStore, type ChatMessage } from '@/stores/chatStore'
 
 interface Props {
   message: ChatMessage
@@ -88,8 +88,10 @@ export function MessageBubble({ message }: Props) {
     )
   }
 
-  // assistant 消息（leader 不走这里，因为 agent_switch 已 return null）
+  // assistant 消息：leader 的 assistant 内容在 summary 卡片里已显示，跳过
   if (message.type === 'assistant') {
+    const leaderId = useChatStore.getState().leaderId
+    if (leaderId && message.agentId === leaderId) return null
     return (
       <motion.div
         initial={{ opacity: 0, y: 8 }}

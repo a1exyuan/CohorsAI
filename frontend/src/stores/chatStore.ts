@@ -26,6 +26,7 @@ export interface ChatMessage {
 interface ChatState {
   messages: ChatMessage[]
   currentAgentId: string | null
+  leaderId: string | null  // 当前 squad 的 leader agentId（用于过滤重复气泡）
   sessionId: string | null
   isStreaming: boolean
   error: string | null
@@ -33,6 +34,7 @@ interface ChatState {
   addMessage: (msg: Partial<ChatMessage> & { type: MessageType }) => void
   appendToken: (agentId: string, content: string) => void
   setCurrentAgent: (agentId: string | null) => void
+  setLeaderId: (id: string | null) => void
   setSessionId: (id: string) => void
   setError: (msg: string | null) => void
   setStreaming: (val: boolean) => void
@@ -43,6 +45,7 @@ interface ChatState {
 export const useChatStore = create<ChatState>((set) => ({
   messages: [],
   currentAgentId: null,
+  leaderId: null,
   sessionId: null,
   isStreaming: false,
   error: null,
@@ -73,6 +76,7 @@ export const useChatStore = create<ChatState>((set) => ({
     })),
 
   setCurrentAgent: (agentId) => set({ currentAgentId: agentId }),
+  setLeaderId: (id) => set({ leaderId: id }),
   setSessionId: (id) => set({ sessionId: id }),
   setError: (msg) => set({ error: msg }),
   setStreaming: (val) => set({ isStreaming: val }),
@@ -81,6 +85,7 @@ export const useChatStore = create<ChatState>((set) => ({
     set({
       messages: [],
       currentAgentId: null,
+      leaderId: null,
       sessionId: null,
       isStreaming: false,
       error: null,
