@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **CohorsAI** —— 面向小红书博主和个人用户的「AI 智囊团」群聊式对话产品。形态是用户在群聊式界面里召唤一个智囊团（3-5 个不同人设的 AI），主持人 AI 调度成员轮流发言、可调用搜索工具，团长 AI 反思并出总结卡片。
 
-当前状态：**W3 前端骨架完成（M3 达成）**。W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架已合入dev（路由+登录+智囊团列表+群聊 SSE 流式 UI）。下一步 W4 前后端联调。详见 [PROGRESS.md](./docs/status/PROGRESS.md)。
+当前状态：**W4 联调中**。W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架完成（M3 达成），W4 前后端联调已启动（前后端连接通 + SSE 流式跑通 + 决策校验器已加）。详见 [PROGRESS.md](./docs/status/PROGRESS.md)。
 
 ## 必读文档（按顺序）
 

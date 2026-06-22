@@ -7,9 +7,9 @@
 
 ## 整体阶段
 
-**当前处于：W3 前端骨架完成（M3 达成）**
+**当前处于：W4 联调中（M3 已达成，M4 进行中）**
 
-W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架已合入 dev。前端从 Landing page 升级到完整路由 + 登录/注册 + 智囊团列表 + 群聊主界面（SSE 流式气泡 + agent 切换 + 总结卡片）。87 个后端测试 + 2 个前端测试全绿。
+W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架完成。W4 前后端联调已启动：前后端连接通、SSE 流式跑通多轮对话、决策校验器（程序化硬规则兜底 LLM）已合入 dev。94 个后端测试全绿。
 
 ## 已完成
 
@@ -145,6 +145,19 @@ W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架已
   - 错误处理：axios 拦截器 + SSE error 事件 + toast
   - 24 个文件，1440 行新增
   - 前端 CI 全部通过：typecheck + lint + test(2) + build
+- ✅ **Issue #69：W4 联调 + 决策校验器 PR #70 已合**
+  - 决策校验器（validate_decision）：程序化硬规则兜底 host_router 的 LLM 决策
+    - 第一轮寒暄强制 ask_user
+    - 成员发言 ≥ 2 次强制换人
+    - 连续同一成员强制换人
+    - 搜索已失败拒绝再次搜索
+    - turn_count < MIN 拒绝 summarize
+    - turn_count ≥ MAX-2 强制 summarize
+  - ChatState 新增 speak_count 字段，member_speak 每次发言递增
+  - 10 个单元测试覆盖每条规则
+  - 前端 5 个 bug 修复：SSE 解析跨 chunk 丢失 / 团长重复气泡 / 流式指示器不消失 / 401 拦截器劫持登录 / chatApi 缺 API_BASE
+  - CORS allow_origins 加 127.0.0.1:5173
+  - 测试总数：94 个后端全绿
 
 ## 进行中
 
@@ -157,13 +170,14 @@ W1 全部收口，W2 联网搜索+反思+安全测试完成，W3 前端骨架已
 - ⏳ LangGraph 编排的 streaming fixture 测试（TESTING_GUIDE §1.7 标准）
 - ✅ LangGraph PostgresSaver checkpoint 续聊验证——已完成
 
-## 下一步（W4 前后端联调）
+## 下一步（W4 联调 + ReAct）
 
 **接下来要做的 issues（按优先级）：**
 
-1. **前后端联调**（M4）：前端连真后端跑通完整路径（注册 → 登录 → 选团 → 群聊 → 查看历史）
-2. **智囊团 prompt 调优**（W5）：3 个预置智囊团的 prompt 体验优化
-3. **移动端适配**（W5）：手机浏览器群聊界面
+1. **前端联调验证**（M4）：Alex 在浏览器跑通完整路径（注册 → 登录 → 选团 → 多轮群聊 → 总结卡片），决策校验器效果验证
+2. **ReAct：member 节点工具调用 + 反思循环**（PRD §3.1）：给 member 加 Tavily 搜索能力 + 调用工具后自我反思（当前 member 是单次 LLM，无工具调用）
+3. **智囊团 prompt 调优**（W5）：3 个预置智囊团的 prompt 体验优化
+4. **移动端适配**（W5）：手机浏览器群聊界面
 
 ## W1 整体目标（来自 ROADMAP.md）—— 已达成
 
@@ -235,7 +249,7 @@ curl http://localhost:8000/api/v1/health
 
 1. **SessionStart hook 已配置**，会话开始时已自动读取本文档，直接给出任务建议
 2. 所有流程文档已齐，动手前必读：BACKEND_GUIDE / API_CONTRACT / TESTING_GUIDE
-3. 下一步任务：checkpoint 续聊验证 → 会话/消息 CRUD → 联网搜索 + 反思（W2）
+3. 下一步任务：前端联调验证 → ReAct（member 工具调用+反思）→ 智囊团 prompt 调优 → 移动端适配
 4. 建 issue 前先写迷你 PRD（REQUIREMENT_LIFECYCLE.md §3），不要跳过
 5. 用户偏好：直接、简短、有判断力；先方案后动手；严格按流程
 6. 分支策略：从 `dev` 拉 `feat/<id>-xxx`，合回 `dev` 用 squash
