@@ -224,6 +224,7 @@ async def _stream_chat(
                             )
                         )
                     else:
+                        # 搜索成功：发 tool_call + tool_result + agent_switch
                         await queue.put(
                             _sse(
                                 "tool_call",
@@ -234,8 +235,19 @@ async def _stream_chat(
                                 },
                             )
                         )
-                        # agent_switch 到搜索目标 agent
+                        await queue.put(
+                            _sse(
+                                "tool_result",
+                                {
+                                    "agentId": ctx.host.id,
+                                    "toolName": "web_search",
+                                    "toolOutput": "搜索完成",
+                                },
+                            )
+                        )
                         if target_agent:
+                            last_agent_id = target_agent_id
+                            current_content_buffer = ""
                             await queue.put(
                                 _sse(
                                     "agent_switch",
