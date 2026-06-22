@@ -40,6 +40,10 @@ async def resolve_session(
     if session_id is None:
         session = Session(user_id=user.id, squad_id=squad_id)
         db.add(session)
+        # 注意：此处显式 commit，违反 BACKEND_GUIDE「service 只 flush」一般规则。
+        # SSE 流式场景下，session 必须在 generator 启动前落库，否则后续写消息时
+        # session_id 不存在会触发外键约束。StreamingResponse 的 get_db 清理在
+        # generator 结束后才 commit，来不及。
         await db.commit()
         await db.refresh(session)
         return session

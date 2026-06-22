@@ -99,7 +99,8 @@ async def test_search_node_returns_tool_message(monkeypatch: pytest.MonkeyPatch)
     result = await nodes.search_node(state)
     assert "messages" in result
     assert result["next_agent"] == "数据分析师", "search_node 应将 next_agent 设为搜索目标"
-    assert result["turn_count"] == 3
+    # search_node 不加 turn_count（host_router 统一计数）
+    assert "turn_count" not in result
     # messages 里应包含 ToolMessage
     tool_msgs = [m for m in result["messages"] if hasattr(m, "name") and m.name == "搜索工具"]
     assert len(tool_msgs) == 1, "应有一条 ToolMessage"
@@ -131,8 +132,8 @@ async def test_search_node_upstream_failure(monkeypatch: pytest.MonkeyPatch) -> 
     result = await nodes.search_node(state)
     assert "messages" in result
     assert result["search_failed_count"] == 1
-    # 搜索失败时 next_agent 应为空或不变（主持人下次会重新决定）
-    assert "next_agent" not in result or result.get("next_agent") == ""
+    # 搜索失败时 next_agent 设为 __retry__，让 host_router 重新决策
+    assert result.get("next_agent") == "__retry__"
 
 
 # ──── leader_summarize 两步法测 ──────────────────────────────────────────────
