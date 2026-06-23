@@ -8,8 +8,8 @@
 """
 
 import asyncio
-import contextlib
 import json
+import logging
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -27,6 +27,8 @@ from app.core.deps import get_current_user, get_db
 from app.core.responses import success_response
 from app.squad import service as squad_service
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 
@@ -41,8 +43,8 @@ async def _stream_chat(
 ) -> AsyncGenerator[str, None]:
     try:
         await chat_service.save_user_message(session_id, user_message)
-    except Exception as e:
-        yield _sse("error", {"code": "INTERNAL_ERROR", "message": f"保存消息失败: {e!r}"})
+    except Exception:
+        yield _sse("error", {"code": "INTERNAL_ERROR", "message": "服务器开小差了，请稍后重试"})
         return
 
     queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -259,9 +261,9 @@ async def _stream_chat(
                                 )
                             )
 
-        except Exception as e:
+        except Exception:
             await queue.put(
-                _sse("error", {"code": "INTERNAL_ERROR", "message": f"编排异常: {e!r}"})
+                _sse("error", {"code": "INTERNAL_ERROR", "message": "服务器开小差了，请稍后重试"})
             )
         finally:
             await queue.put(None)
@@ -276,8 +278,16 @@ async def _stream_chat(
 
     await task
 
-    with contextlib.suppress(Exception):
+    try:
         await chat_service.save_agent_messages(session_id, messages_to_save)
+    except Exception:
+        # 不静默吞掉：记录日志，但不阻塞 done 事件（用户已看到完整对话）
+        logger.warning(
+            "agent 消息持久化失败，session_id=%s, count=%d",
+            session_id,
+            len(messages_to_save),
+            exc_info=True,
+        )
 
     yield _sse("done", {"sessionId": session_id, "totalTokens": 0})
 

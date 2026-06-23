@@ -42,17 +42,21 @@ class SquadContext:
 
     @property
     def host(self) -> AgentSpec:
+        from app.core.exceptions import NotFound
+
         for a in self.agents:
             if a.role == "host":
                 return a
-        raise ValueError("squad 缺少 host agent")
+        raise NotFound("host agent config")
 
     @property
     def leader(self) -> AgentSpec:
+        from app.core.exceptions import NotFound
+
         for a in self.agents:
             if a.role == "leader":
                 return a
-        raise ValueError("squad 缺少 leader agent")
+        raise NotFound("leader agent config")
 
     @property
     def members(self) -> tuple[AgentSpec, ...]:

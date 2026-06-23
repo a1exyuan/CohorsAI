@@ -86,6 +86,16 @@ def validate_decision(
             return "assign", available[0]
         return "summarize", ""
 
+    # 规则 7：搜索结果不允许交给刚发过言的同一成员（连续发言）
+    if action == "search" and agent_id == last_agent:
+        available = [
+            m for m in member_ids if m != agent_id and speak_count.get(m, 0) < MAX_SPEAK_PER_MEMBER
+        ]
+        if available:
+            available.sort(key=lambda m: speak_count.get(m, 0))
+            return "search", available[0]  # 保持 search action，只换 target
+        return "summarize", ""
+
     return action, agent_id
 
 
@@ -229,7 +239,7 @@ async def search_node(state: ChatState) -> dict[str, Any]:
         results = await tavily_search(query, max_results=5)
         search_summary = format_search_results(results)
     except UpstreamError:
-        # 搜索失败：记录一次失败标记，主持人下次不要再选搜索
+        # 搜索失败：记录失败标记，next_agent 设为 __retry__ 让 host_router 重新决策
         return {
             "messages": [
                 AIMessage(
@@ -238,6 +248,7 @@ async def search_node(state: ChatState) -> dict[str, Any]:
                 )
             ],
             "search_failed_count": state.get("search_failed_count", 0) + 1,
+            "next_agent": "__retry__",
         }
 
     # 把搜索结果作为 ToolMessage 注入消息历史
@@ -252,6 +263,7 @@ async def search_node(state: ChatState) -> dict[str, Any]:
     )
 
     # 把搜索目标 agent_id 写回 state，让 _should_continue 路由到正确的 member
+    # 不加 turn_count：host_router 统一计数，search_node 只是中间路由节点
     return {
         "messages": [
             AIMessage(
@@ -260,7 +272,6 @@ async def search_node(state: ChatState) -> dict[str, Any]:
             tool_message,
         ],
         "next_agent": target_agent_id,
-        "turn_count": state["turn_count"] + 1,
     }
 
 
@@ -343,4 +354,6 @@ def should_continue(state: ChatState) -> str:
         return END
     if next_agent == "__search__":
         return "search_node"
+    if next_agent == "__retry__":
+        return "host_router"
     return "member_speak"

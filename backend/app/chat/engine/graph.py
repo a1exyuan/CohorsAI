@@ -34,6 +34,7 @@ def build_graph() -> StateGraph:  # type: ignore[type-arg]
             "member_speak": "member_speak",
             "search_node": "search_node",
             "leader_summarize": "leader_summarize",
+            "host_router": "host_router",
             END: END,
         },
     )
